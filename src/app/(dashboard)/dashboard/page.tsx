@@ -47,7 +47,7 @@ function StatCard({
     <Card className="bg-[#141414] border-white/[0.08] hover:border-white/[0.12] transition-all duration-300">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-zinc-400">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-primary" />
+        <Icon className="h-4 w-4 text-zinc-400" />
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -61,7 +61,7 @@ function StatCard({
         {action && !loading && (
           <Button
             variant="link"
-            className="p-0 h-auto mt-2 text-xs text-primary hover:text-primary/80"
+            className="p-0 h-auto mt-2 text-xs text-zinc-300 hover:text-zinc-100"
             onClick={() => router.push(action.href)}
           >
             {action.label} →
@@ -75,7 +75,7 @@ function StatCard({
 function getActivityBadge(action: string) {
   switch (action) {
     case "LOGIN":
-      return <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">Login</Badge>;
+      return <Badge className="bg-white/[0.06] text-zinc-200 border-white/[0.08] text-xs">Login</Badge>;
     case "LOGOUT":
     case "LOGOUT_ALL":
       return <Badge className="bg-white/[0.04] text-zinc-400 border-white/[0.06] text-xs">Logout</Badge>;
@@ -145,7 +145,7 @@ export default function DashboardPage() {
         <Card className="bg-[#141414] border-white/[0.08]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-zinc-100">
-              <Activity className="h-5 w-5 text-primary" />
+              <Activity className="h-5 w-5 text-zinc-400" />
               Recent Activity
             </CardTitle>
           </CardHeader>
@@ -196,7 +196,7 @@ export default function DashboardPage() {
         <Card className="bg-[#141414] border-white/[0.08]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-zinc-100">
-              <TrendingUp className="h-5 w-5 text-primary" />
+              <TrendingUp className="h-5 w-5 text-zinc-400" />
               Quick Stats
             </CardTitle>
           </CardHeader>
@@ -211,7 +211,7 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-primary" />
+                    <Clock className="h-4 w-4 text-zinc-400" />
                     <span className="text-sm text-zinc-300">Quiz Pass Rate</span>
                   </div>
                   <span className="font-medium text-zinc-100">
@@ -220,14 +220,14 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-primary" />
+                    <BookOpen className="h-4 w-4 text-zinc-400" />
                     <span className="text-sm text-zinc-300">Published Courses</span>
                   </div>
                   <span className="font-medium text-zinc-100">{stats?.totalCourses ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-primary" />
+                    <Users className="h-4 w-4 text-zinc-400" />
                     <span className="text-sm text-zinc-300">Team Members</span>
                   </div>
                   <span className="font-medium text-zinc-100">{stats?.totalTeams ?? 0}</span>

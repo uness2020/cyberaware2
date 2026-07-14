@@ -163,9 +163,9 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
 
         <Card>
           <CardHeader className="text-center">
-            <div className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 ${result.passed ? "bg-primary/10" : "bg-destructive/10"}`}>
+            <div className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 ${result.passed ? "bg-white/[0.06]" : "bg-destructive/10"}`}>
               {result.passed ? (
-                <CheckCircle className="h-8 w-8 text-primary" />
+                <CheckCircle className="h-8 w-8 text-zinc-200" />
               ) : (
                 <XCircle className="h-8 w-8 text-destructive" />
               )}
@@ -213,13 +213,13 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
                               key={option}
                               className={`flex items-center gap-2 p-2 rounded text-sm ${
                                 isCorrect
-                                  ? "bg-primary/5 text-primary"
+                                  ? "bg-white/[0.04] text-zinc-200"
                                   : isSelected
                                   ? "bg-destructive/5 text-destructive"
                                   : ""
                               }`}
                             >
-                              {isCorrect && <CheckCircle className="h-4 w-4 text-primary" />}
+                              {isCorrect && <CheckCircle className="h-4 w-4 text-zinc-200" />}
                               {isSelected && !isCorrect && <XCircle className="h-4 w-4 text-destructive" />}
                               {option}
                             </div>

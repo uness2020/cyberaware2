@@ -139,7 +139,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
 
   const statusColors: Record<string, string> = {
     DRAFT: "bg-amber-500/10 text-amber-400 border border-amber-500/20",
-    PUBLISHED: "bg-primary/10 text-primary border border-primary/20",
+    PUBLISHED: "bg-white/[0.06] text-zinc-200 border border-white/[0.08]",
     ARCHIVED: "bg-white/[0.04] text-zinc-400 border border-white/[0.06]",
   };
 
@@ -239,7 +239,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                     </Button>
                   )}
                   {myEnrollment.progress >= 100 && (
-                    <Badge className="bg-primary/10 text-primary border border-primary/20">
+                    <Badge className="bg-white/[0.06] text-zinc-200 border border-white/[0.08]">
                       <CheckCircle className="mr-1 h-3 w-3" />
                       Completed
                     </Badge>
@@ -277,7 +277,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                 />
               </div>
               <p className="text-sm text-muted-foreground mt-2">
-                <a href={course.pdfUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
+                <a href={course.pdfUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-zinc-100">
                   Open PDF in new tab
                 </a>
               </p>

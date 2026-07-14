@@ -50,8 +50,8 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center">
-              <Shield className="h-6 w-6 text-primary-foreground" />
+            <div className="w-11 h-11 rounded-xl bg-white/[0.08] flex items-center justify-center">
+              <Shield className="h-6 w-6 text-zinc-200" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-zinc-100">CyberAware</span>
           </Link>
@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
           <CardContent>
             {isSuccess ? (
               <div className="text-center space-y-4">
-                <CheckCircle2 className="h-12 w-12 text-primary mx-auto" />
+                <CheckCircle2 className="h-12 w-12 text-zinc-200 mx-auto" />
                 <p className="text-zinc-400 text-sm">
                   If an account exists with that email, you&apos;ve received a password reset link.
                 </p>

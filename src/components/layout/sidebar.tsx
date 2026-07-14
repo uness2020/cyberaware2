@@ -126,8 +126,8 @@ function SidebarNav({
     <>
       <div className="flex h-16 items-center border-b border-white/[0.06] px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onNavClick}>
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-            <span className="text-primary-foreground font-bold text-sm">CA</span>
+          <div className="w-8 h-8 rounded-lg bg-white/[0.08] flex items-center justify-center flex-shrink-0">
+            <span className="text-zinc-100 font-bold text-sm">CA</span>
           </div>
           {!collapsed && (
             <span className="text-lg font-bold tracking-tight">CyberAware</span>
@@ -147,13 +147,13 @@ function SidebarNav({
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-white/[0.06] text-primary"
+                    ? "bg-white/[0.06] text-zinc-100"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
                 title={collapsed ? item.title : undefined}
                 onClick={onNavClick}
               >
-                <item.icon className={cn("h-4 w-4 flex-shrink-0", isActive && "text-primary")} />
+                <item.icon className={cn("h-4 w-4 flex-shrink-0", isActive && "text-zinc-100")} />
                 {!collapsed && <span>{item.title}</span>}
               </Link>
             );

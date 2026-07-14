@@ -71,8 +71,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center">
-              <Shield className="h-6 w-6 text-primary-foreground" />
+            <div className="w-11 h-11 rounded-xl bg-white/[0.08] flex items-center justify-center">
+              <Shield className="h-6 w-6 text-zinc-200" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-zinc-100">CyberAware</span>
           </Link>
@@ -105,7 +105,7 @@ export default function LoginPage() {
                   <Label htmlFor="password" className="text-zinc-300 text-sm">Password</Label>
                   <Link
                     href="/forgot-password"
-                    className="text-sm text-primary hover:text-primary/80 transition-colors"
+                    className="text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
                   >
                     Forgot password?
                   </Link>
@@ -141,7 +141,7 @@ export default function LoginPage() {
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="rememberMe"
-                  className="border-white/[0.15] data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                  className="border-white/[0.15] data-[state=checked]:bg-zinc-200 data-[state=checked]:border-zinc-200"
                   onCheckedChange={(checked) => {
                     setValue("rememberMe", checked === true);
                   }}

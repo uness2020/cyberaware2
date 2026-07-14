@@ -7,8 +7,8 @@ export default function LandingPage() {
       <header className="border-b border-white/[0.06] bg-[#0a0a0a]/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <Shield className="h-5 w-5 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-xl bg-white/[0.08] flex items-center justify-center">
+              <Shield className="h-5 w-5 text-zinc-200" />
             </div>
             <span className="text-xl font-bold text-zinc-100">CyberAware</span>
           </Link>
@@ -28,7 +28,7 @@ export default function LandingPage() {
           <h1 className="text-4xl md:text-6xl font-bold text-zinc-100 mb-6 tracking-tight">
             Security Awareness
             <br />
-            <span className="text-primary">Made Simple</span>
+            <span className="text-zinc-200">Made Simple</span>
           </h1>
           <p className="text-zinc-400 text-lg max-w-2xl mx-auto mb-10">
             Train your team to recognize and respond to cyber threats with
@@ -42,8 +42,8 @@ export default function LandingPage() {
         <section className="container mx-auto px-4 py-20 border-t border-white/[0.06]">
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-[#141414] border border-white/[0.08] rounded-xl p-8">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-5">
-                <BookOpen className="h-6 w-6 text-primary" />
+              <div className="w-12 h-12 rounded-lg bg-white/[0.04] flex items-center justify-center mb-5">
+                <BookOpen className="h-6 w-6 text-zinc-300" />
               </div>
               <h3 className="text-lg font-semibold text-zinc-100 mb-2">Interactive Courses</h3>
               <p className="text-zinc-400 text-sm">
@@ -51,8 +51,8 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="bg-[#141414] border border-white/[0.08] rounded-xl p-8">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-5">
-                <Users className="h-6 w-6 text-primary" />
+              <div className="w-12 h-12 rounded-lg bg-white/[0.04] flex items-center justify-center mb-5">
+                <Users className="h-6 w-6 text-zinc-300" />
               </div>
               <h3 className="text-lg font-semibold text-zinc-100 mb-2">Team Management</h3>
               <p className="text-zinc-400 text-sm">
@@ -60,8 +60,8 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="bg-[#141414] border border-white/[0.08] rounded-xl p-8">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-5">
-                <BarChart3 className="h-6 w-6 text-primary" />
+              <div className="w-12 h-12 rounded-lg bg-white/[0.04] flex items-center justify-center mb-5">
+                <BarChart3 className="h-6 w-6 text-zinc-300" />
               </div>
               <h3 className="text-lg font-semibold text-zinc-100 mb-2">Progress Tracking</h3>
               <p className="text-zinc-400 text-sm">

@@ -105,7 +105,7 @@ export default function MyQuizzesPage() {
                   </CardDescription>
                 </div>
                 <Badge className={bestAttempt.passed
-                  ? "bg-primary/10 text-primary border border-primary/20"
+                  ? "bg-white/[0.06] text-zinc-200 border border-white/[0.08]"
                   : "bg-destructive/10 text-destructive border border-destructive/20"
                 }>
                   {bestAttempt.passed ? (
