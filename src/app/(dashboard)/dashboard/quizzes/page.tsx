@@ -1,0 +1,493 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Plus,
+  Search,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Brain,
+  Loader2,
+  Eye,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
+
+const quizSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  passingScore: z.number().int().min(0).max(100).optional(),
+  timeLimitMinutes: z.number().int().min(1).optional().nullable(),
+  maxAttempts: z.number().int().min(1).optional(),
+  randomizeQuestions: z.boolean().optional(),
+  courseId: z.string().optional().nullable(),
+  status: z.string().optional(),
+});
+
+type QuizFormData = z.infer<typeof quizSchema>;
+
+interface Quiz {
+  id: string;
+  title: string;
+  description: string | null;
+  passingScore: number;
+  timeLimitMinutes: number | null;
+  maxAttempts: number;
+  randomizeQuestions: boolean;
+  status: string;
+  createdAt: string;
+  course: { id: string; title: string } | null;
+  _count: { questions: number; attempts: number };
+}
+
+interface Course {
+  id: string;
+  title: string;
+}
+
+interface PaginatedQuizzes {
+  items: Quiz[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+const statusColors: Record<string, string> = {
+  DRAFT: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
+  PUBLISHED: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
+  ARCHIVED: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300",
+};
+
+export default function QuizzesPage() {
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
+
+  const { data: quizzes, isLoading } = useQuery<PaginatedQuizzes>({
+    queryKey: ["quizzes", search, page, statusFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        pageSize: "10",
+        ...(search && { search }),
+        ...(statusFilter !== "ALL" && { status: statusFilter }),
+      });
+      const res = await fetch(`/api/quizzes?${params}`);
+      if (!res.ok) throw new Error("Failed to fetch quizzes");
+      const data = await res.json();
+      return data.data;
+    },
+  });
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ["courses-list"],
+    queryFn: async () => {
+      const res = await fetch("/api/courses?pageSize=100&status=PUBLISHED");
+      if (!res.ok) throw new Error("Failed to fetch courses");
+      const data = await res.json();
+      return data.data.items;
+    },
+  });
+
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<QuizFormData>({
+    resolver: zodResolver(quizSchema),
+    defaultValues: { passingScore: 70, maxAttempts: 3, randomizeQuestions: false, status: "DRAFT" },
+  });
+
+  const { register: registerEdit, handleSubmit: handleEditSubmit, reset: resetEdit, formState: { errors: editErrors } } = useForm<QuizFormData>({
+    resolver: zodResolver(quizSchema),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: QuizFormData) => {
+      const res = await fetch("/api/quizzes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to create quiz");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      setIsCreateOpen(false);
+      reset();
+      toast.success("Quiz created successfully");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: QuizFormData) => {
+      if (!selectedQuiz) throw new Error("No quiz selected");
+      const res = await fetch(`/api/quizzes/${selectedQuiz.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to update quiz");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      setIsEditOpen(false);
+      setSelectedQuiz(null);
+      resetEdit();
+      toast.success("Quiz updated successfully");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/quizzes/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to delete quiz");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      setIsDeleteOpen(false);
+      setSelectedQuiz(null);
+      toast.success("Quiz deleted successfully");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  function openEdit(quiz: Quiz) {
+    setSelectedQuiz(quiz);
+    resetEdit({
+      title: quiz.title,
+      description: quiz.description || "",
+      passingScore: quiz.passingScore,
+      timeLimitMinutes: quiz.timeLimitMinutes,
+      maxAttempts: quiz.maxAttempts,
+      randomizeQuestions: quiz.randomizeQuestions,
+      courseId: quiz.course?.id || "",
+      status: quiz.status,
+    });
+    setIsEditOpen(true);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Quizzes</h2>
+          <p className="text-muted-foreground">Manage quizzes and assessments</p>
+        </div>
+        <Button onClick={() => setIsCreateOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Quiz
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search quizzes..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                className="pl-9"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={(v) => { if (v) { setStatusFilter(v); setPage(1); } }}>
+              <SelectTrigger className="w-[140px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Status</SelectItem>
+                <SelectItem value="DRAFT">Draft</SelectItem>
+                <SelectItem value="PUBLISHED">Published</SelectItem>
+                <SelectItem value="ARCHIVED">Archived</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quiz</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Questions</TableHead>
+                  <TableHead>Pass Score</TableHead>
+                  <TableHead>Attempts</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[70px]" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {quizzes?.items.map((quiz) => (
+                  <TableRow key={quiz.id}>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{quiz.title}</p>
+                        {quiz.description && (
+                          <p className="text-sm text-muted-foreground line-clamp-1">{quiz.description}</p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {quiz.course ? (
+                        <Badge variant="outline">{quiz.course.title}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>{quiz._count.questions}</TableCell>
+                    <TableCell>{quiz.passingScore}%</TableCell>
+                    <TableCell>{quiz._count.attempts}</TableCell>
+                    <TableCell>
+                      <Badge className={statusColors[quiz.status] || ""}>{quiz.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => window.location.href = `/dashboard/quizzes/${quiz.id}`}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            View
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openEdit(quiz)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => { setSelectedQuiz(quiz); setIsDeleteOpen(true); }}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {quizzes?.items.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-12">
+                      <Brain className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-lg font-medium">No quizzes found</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {search || statusFilter !== "ALL"
+                          ? "Try adjusting your filters"
+                          : "Create your first quiz to get started"}
+                      </p>
+                      {!search && statusFilter === "ALL" && (
+                        <Button className="mt-4" onClick={() => setIsCreateOpen(true)}>
+                          <Plus className="mr-2 h-4 w-4" />
+                          Add Quiz
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+
+          {quizzes && quizzes.totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <p className="text-sm text-muted-foreground">
+                Showing {(page - 1) * 10 + 1} to {Math.min(page * 10, quizzes.total)} of {quizzes.total}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>Previous</Button>
+                <Button variant="outline" size="sm" onClick={() => setPage(page + 1)} disabled={page >= quizzes.totalPages}>Next</Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Quiz</DialogTitle>
+            <DialogDescription>Add a new quiz</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Title</Label>
+              <Input {...register("title")} placeholder="Quiz title" />
+              {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input {...register("description")} placeholder="Optional description" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Passing Score (%)</Label>
+                <Input type="number" {...register("passingScore", { valueAsNumber: true })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Max Attempts</Label>
+                <Input type="number" {...register("maxAttempts", { valueAsNumber: true })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Time Limit (min)</Label>
+                <Input type="number" {...register("timeLimitMinutes", { valueAsNumber: true })} placeholder="No limit" />
+              </div>
+              <div className="space-y-2">
+                <Label>Course</Label>
+                <Select onValueChange={(v: any) => { if (v) setValue("courseId", v); }}>
+                  <SelectTrigger><SelectValue placeholder="Link to course" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {courses?.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select defaultValue="DRAFT" onValueChange={(v) => { if (v) setValue("status", v); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="DRAFT">Draft</SelectItem>
+                  <SelectItem value="PUBLISHED">Published</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => { setIsCreateOpen(false); reset(); }}>Cancel</Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Create Quiz
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Quiz</DialogTitle>
+            <DialogDescription>Update quiz details</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Title</Label>
+              <Input {...registerEdit("title")} />
+              {editErrors.title && <p className="text-sm text-destructive">{editErrors.title.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input {...registerEdit("description")} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Passing Score (%)</Label>
+                <Input type="number" {...registerEdit("passingScore", { valueAsNumber: true })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Max Attempts</Label>
+                <Input type="number" {...registerEdit("maxAttempts", { valueAsNumber: true })} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => { setIsEditOpen(false); resetEdit(); }}>Cancel</Button>
+              <Button type="submit" disabled={updateMutation.isPending}>
+                {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Quiz</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete &quot;{selectedQuiz?.title}&quot;? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setIsDeleteOpen(false); setSelectedQuiz(null); }}>Cancel</Button>
+            <Button variant="destructive" onClick={() => selectedQuiz && deleteMutation.mutate(selectedQuiz.id)} disabled={deleteMutation.isPending}>
+              {deleteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

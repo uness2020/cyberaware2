@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from "next/server";
+import { teamService } from "@/services/team.service";
+import { getCurrentUser } from "@/lib/auth";
+
+export async function GET(request: NextRequest) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get("page") || "1");
+    const pageSize = parseInt(searchParams.get("pageSize") || "10");
+    const search = searchParams.get("search") || undefined;
+
+    let managerId: string | undefined;
+    if (user.role.name === "MANAGER") {
+      managerId = user.id;
+    }
+
+    const result = await teamService.list({ page, pageSize, search, managerId });
+
+    return NextResponse.json({ success: true, data: result });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to fetch teams";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const isAdmin = user.role.name === "ADMIN";
+    if (!isAdmin) {
+      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { name, description, department, managerId } = body;
+
+    if (!name || !managerId) {
+      return NextResponse.json(
+        { success: false, error: "Name and manager are required" },
+        { status: 400 }
+      );
+    }
+
+    const team = await teamService.create({
+      name,
+      description,
+      department,
+      managerId,
+    });
+
+    return NextResponse.json({ success: true, data: team }, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to create team";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}

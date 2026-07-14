@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    let settings = await prisma.companySettings.findFirst();
+    if (!settings) {
+      settings = await prisma.companySettings.create({
+        data: {},
+      });
+    }
+
+    return NextResponse.json({ success: true, data: settings });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to fetch settings";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const isAdmin = user.role.name === "ADMIN";
+    if (!isAdmin) {
+      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const body = await request.json();
+
+    let settings = await prisma.companySettings.findFirst();
+    if (!settings) {
+      settings = await prisma.companySettings.create({
+        data: {},
+      });
+    }
+
+    const updatedSettings = await prisma.companySettings.update({
+      where: { id: settings.id },
+      data: {
+        companyName: body.companyName,
+        logoUrl: body.logoUrl,
+        primaryColor: body.primaryColor,
+        timezone: body.timezone,
+        language: body.language,
+        sessionDuration: body.sessionDuration,
+        brandName: body.brandName,
+        brandColor: body.brandColor,
+        supportEmail: body.supportEmail,
+      },
+    });
+
+    return NextResponse.json({ success: true, data: updatedSettings });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to update settings";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}

@@ -1,0 +1,315 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       User[]
+}
+
+model RolePermission {
+  id           String   @id @default(uuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  avatarUrl         String?
+  phone             String?
+  jobTitle          String?
+  department        String?
+  status            String    @default("ACTIVE")
+  trainingLevel     String    @default("BEGINNER")
+  emailVerified     Boolean   @default(false)
+  lastLoginAt       DateTime?
+  failedLoginAttempts Int     @default(0)
+  lockedUntil       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  roleId            String
+  role              Role      @relation(fields: [roleId], references: [id])
+
+  refreshTokens     RefreshToken[]
+  sessions          Session[]
+  managedTeams      Team[]        @relation("TeamManager")
+  teamMemberships   UserTeam[]
+  activities        Activity[]
+  passwordResets    PasswordReset[]
+  courseEnrollments CourseEnrollment[]
+  quizAttempts      QuizAttempt[]
+  notifications     Notification[]
+
+  @@index([email])
+  @@index([status])
+  @@index([roleId])
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  department  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  managerId String
+  manager   User    @relation("TeamManager", fields: [managerId], references: [id])
+
+  members UserTeam[]
+
+  @@index([managerId])
+}
+
+model UserTeam {
+  id       String   @id @default(uuid())
+  userId   String
+  teamId   String
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+  @@index([teamId])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Activity {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model CompanySettings {
+  id              String   @id @default(uuid())
+  companyName     String   @default("CyberAware")
+  logoUrl         String?
+  primaryColor    String   @default("#4F46E5")
+  timezone        String   @default("UTC")
+  language        String   @default("en")
+  sessionDuration Int      @default(30)
+  brandName       String?
+  brandColor      String?
+  supportEmail    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  color       String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses Course[]
+
+  @@index([sortOrder])
+}
+
+model Course {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  content       String?
+  contentType   String   @default("ARTICLE")
+  status        String   @default("DRAFT")
+  required      Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  thumbnailUrl  String?
+  videoUrl      String?
+  pdfUrl        String?
+  estimatedMinutes Int   @default(15)
+  deadlineDays  Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+
+  enrollments CourseEnrollment[]
+  quizzes     Quiz[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([sortOrder])
+}
+
+model CourseEnrollment {
+  id         String    @id @default(uuid())
+  progress   Int       @default(0)
+  status     String    @default("NOT_STARTED")
+  startedAt  DateTime?
+  completedAt DateTime?
+  lastAccessedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  userId   String
+  courseId  String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model Quiz {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  passingScore  Int      @default(70)
+  timeLimitMinutes Int?
+  randomizeQuestions Boolean @default(false)
+  maxAttempts   Int      @default(3)
+  status        String   @default("DRAFT")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  courseId  String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId])
+  @@index([status])
+}
+
+model Question {
+  id          String   @id @default(uuid())
+  text        String
+  type        String   @default("MULTIPLE_CHOICE")
+  options     String
+  correctAnswer String
+  explanation String?
+  points      Int      @default(1)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
+  @@index([sortOrder])
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  score     Int      @default(0)
+  totalPoints Int    @default(0)
+  answers   String   @default("{}")
+  passed    Boolean  @default(false)
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+
+  userId String
+  quizId String
+  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz   Quiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId])
+  @@index([userId, quizId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  type      String   @default("INFO")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, read])
+}
