@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authService } from "@/services/auth.service";
 import { cookies } from "next/headers";
+import { checkRateLimit, getRateLimitHeaders, resetRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,6 +12,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Email and password are required" },
         { status: 400 }
+      );
+    }
+
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const rateLimitKey = `login:${ip}`;
+    const rateLimit = checkRateLimit(rateLimitKey, 10, 15 * 60 * 1000);
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many login attempts. Please try again later." },
+        { status: 429, headers: getRateLimitHeaders(rateLimit) }
       );
     }
 
@@ -27,6 +39,8 @@ export async function POST(request: NextRequest) {
       userAgent,
       rememberMe
     );
+
+    resetRateLimit(rateLimitKey);
 
     const cookieStore = await cookies();
     const accessMaxAge = 60 * 15;

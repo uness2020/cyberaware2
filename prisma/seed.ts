@@ -26,6 +26,7 @@ async function main() {
     "categories:read",
     "categories:write",
     "categories:delete",
+    "notifications:send",
   ];
 
   const createdPermissions = await Promise.all(

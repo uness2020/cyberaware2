@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/permissions";
 
 export async function GET() {
   try {
@@ -30,9 +31,9 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAdmin = user.role.name === "ADMIN";
-    if (!isAdmin) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "settings:write");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const body = await request.json();

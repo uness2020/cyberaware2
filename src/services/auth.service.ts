@@ -9,6 +9,8 @@ import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
+  generateResetToken,
+  verifyResetToken,
 } from "@/lib/auth";
 import type { JWTPayload } from "@/types";
 
@@ -51,6 +53,13 @@ export class AuthService {
       throw new Error(
         `Account is locked. Try again in ${minutesLeft} minute${minutesLeft !== 1 ? "s" : ""}.`
       );
+    }
+
+    if (user.lockedUntil && user.failedLoginAttempts > 0) {
+      await userRepository.update(user.id, {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      });
     }
 
     const isValid = await verifyPassword(password, user.passwordHash);
@@ -205,7 +214,7 @@ export class AuthService {
       return { resetToken: "" };
     }
 
-    const resetToken = await generateAccessToken({
+    const resetToken = await generateResetToken({
       userId: user.id,
       email: user.email,
       role: user.role.name,
@@ -226,7 +235,7 @@ export class AuthService {
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const payload = await verifyRefreshToken(token);
+    const payload = await verifyResetToken(token);
     if (!payload) {
       throw new Error("Invalid or expired reset token");
     }

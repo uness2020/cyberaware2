@@ -9,6 +9,7 @@ const JWT_REFRESH_SECRET = new TextEncoder().encode(process.env.JWT_REFRESH_SECR
 
 const ACCESS_TOKEN_EXPIRY = "15m";
 const REFRESH_TOKEN_EXPIRY = "7d";
+const RESET_TOKEN_EXPIRY = "1h";
 
 export async function hashPassword(password: string): Promise<string> {
   return bcryptjs.hash(password, 12);
@@ -46,6 +47,23 @@ export async function verifyAccessToken(token: string): Promise<JWTPayload | nul
 export async function verifyRefreshToken(token: string): Promise<JWTPayload | null> {
   try {
     const { payload } = await jwtVerify(token, JWT_REFRESH_SECRET);
+    return payload as unknown as JWTPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateResetToken(payload: JWTPayload): Promise<string> {
+  return new SignJWT(payload as unknown as Record<string, unknown>)
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(RESET_TOKEN_EXPIRY)
+    .sign(JWT_SECRET);
+}
+
+export async function verifyResetToken(token: string): Promise<JWTPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, JWT_SECRET);
     return payload as unknown as JWTPayload;
   } catch {
     return null;

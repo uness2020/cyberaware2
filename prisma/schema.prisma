@@ -72,6 +72,10 @@ model User {
   quizAttempts      QuizAttempt[]
   notifications     Notification[]
 
+  notifyEmail      Boolean   @default(true)
+  notifyDeadline   Boolean   @default(true)
+  notifyQuizResult Boolean   @default(true)
+
   @@index([email])
   @@index([status])
   @@index([roleId])

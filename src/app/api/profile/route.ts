@@ -34,6 +34,9 @@ export async function PUT(request: NextRequest) {
       jobTitle: body.jobTitle,
       department: body.department,
       avatarUrl: body.avatarUrl,
+      notifyEmail: body.notifyEmail,
+      notifyDeadline: body.notifyDeadline,
+      notifyQuizResult: body.notifyQuizResult,
     });
 
     return NextResponse.json({ success: true, data: updatedUser });

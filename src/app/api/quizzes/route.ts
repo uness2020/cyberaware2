@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { quizService } from "@/services/quiz.service";
 import { validateRequest, createQuizSchema } from "@/lib/validation";
+import { requireAnyPermission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,8 +34,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    if (user.role.name !== "ADMIN" && user.role.name !== "MANAGER") {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requireAnyPermission(user, ["quizzes:write"]);
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const body = await request.json();

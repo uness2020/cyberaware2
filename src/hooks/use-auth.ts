@@ -12,11 +12,11 @@ async function fetchMe(): Promise<AuthUser> {
   return data.data;
 }
 
-async function login(email: string, password: string): Promise<AuthUser> {
+async function login(email: string, password: string, rememberMe: boolean = false): Promise<AuthUser> {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   });
   if (!res.ok) {
     const data = await res.json();
@@ -42,8 +42,8 @@ export function useAuth() {
   });
 
   const loginMutation = useMutation({
-    mutationFn: ({ email, password }: { email: string; password: string }) =>
-      login(email, password),
+    mutationFn: ({ email, password, rememberMe }: { email: string; password: string; rememberMe?: boolean }) =>
+      login(email, password, rememberMe),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       router.push("/dashboard");

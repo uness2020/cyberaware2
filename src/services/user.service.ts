@@ -1,4 +1,5 @@
 import { userRepository } from "@/repositories/user.repository";
+import { activityRepository } from "@/repositories/activity.repository";
 import { hashPassword } from "@/lib/auth";
 
 export class UserService {
@@ -21,13 +22,14 @@ export class UserService {
     phone?: string;
     jobTitle?: string;
     department?: string;
+    createdBy?: string;
   }) {
     const existing = await userRepository.findByEmail(data.email);
     if (existing) throw new Error("Email already exists");
 
     const hashedPassword = await hashPassword(data.password);
 
-    return userRepository.create({
+    const user = await userRepository.create({
       email: data.email,
       passwordHash: hashedPassword,
       firstName: data.firstName,
@@ -37,9 +39,19 @@ export class UserService {
       jobTitle: data.jobTitle,
       department: data.department,
     });
+
+    if (data.createdBy) {
+      await activityRepository.create({
+        userId: data.createdBy,
+        action: "USER_CREATED",
+        details: `Created user ${data.email}`,
+      });
+    }
+
+    return user;
   }
 
-  async update(id: string, data: Record<string, unknown>) {
+  async update(id: string, data: Record<string, unknown>, updatedBy?: string) {
     const user = await userRepository.findById(id);
     if (!user) throw new Error("User not found");
 
@@ -47,13 +59,34 @@ export class UserService {
       data.passwordHash = await hashPassword(data.passwordHash as string);
     }
 
-    return userRepository.update(id, data);
+    const updated = await userRepository.update(id, data);
+
+    if (updatedBy) {
+      await activityRepository.create({
+        userId: updatedBy,
+        action: "USER_UPDATED",
+        details: `Updated user ${user.email}`,
+      });
+    }
+
+    return updated;
   }
 
-  async delete(id: string) {
+  async delete(id: string, deletedBy?: string) {
     const user = await userRepository.findById(id);
     if (!user) throw new Error("User not found");
-    return userRepository.delete(id);
+
+    const deleted = await userRepository.delete(id);
+
+    if (deletedBy) {
+      await activityRepository.create({
+        userId: deletedBy,
+        action: "USER_DELETED",
+        details: `Deleted user ${user.email}`,
+      });
+    }
+
+    return deleted;
   }
 
   async list(params: {
@@ -77,6 +110,9 @@ export class UserService {
     jobTitle?: string;
     department?: string;
     avatarUrl?: string;
+    notifyEmail?: boolean;
+    notifyDeadline?: boolean;
+    notifyQuizResult?: boolean;
   }) {
     return userRepository.update(id, data);
   }

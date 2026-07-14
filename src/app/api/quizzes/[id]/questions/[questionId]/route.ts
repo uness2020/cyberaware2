@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { quizService } from "@/services/quiz.service";
 import { validateRequest, updateQuestionSchema } from "@/lib/validation";
+import { requirePermission, requireAnyPermission } from "@/lib/permissions";
 
 export async function PUT(
   request: NextRequest,
@@ -13,8 +14,9 @@ export async function PUT(
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    if (user.role.name !== "ADMIN" && user.role.name !== "MANAGER") {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requireAnyPermission(user, ["quizzes:write"]);
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const { questionId } = await params;
@@ -46,8 +48,9 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    if (user.role.name !== "ADMIN") {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "quizzes:delete");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const { questionId } = await params;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authService } from "@/services/auth.service";
+import { checkRateLimit, getRateLimitHeaders } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,6 +11,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Email is required" },
         { status: 400 }
+      );
+    }
+
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const rateLimitKey = `forgot-password:${ip}`;
+    const rateLimit = checkRateLimit(rateLimitKey, 3, 15 * 60 * 1000);
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many requests. Please try again later." },
+        { status: 429, headers: getRateLimitHeaders(rateLimit) }
       );
     }
 

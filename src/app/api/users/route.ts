@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { userService } from "@/services/user.service";
 import { getCurrentUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,9 +10,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAdmin = user.role.name === "ADMIN";
-    if (!isAdmin) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "users:write");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -37,9 +38,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAdmin = user.role.name === "ADMIN";
-    if (!isAdmin) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "users:write");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const body = await request.json();

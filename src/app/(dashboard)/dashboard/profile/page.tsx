@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
 const profileSchema = z.object({
@@ -48,6 +49,9 @@ interface UserProfile {
   trainingLevel: string;
   createdAt: string;
   lastLoginAt: string | null;
+  notifyEmail: boolean;
+  notifyDeadline: boolean;
+  notifyQuizResult: boolean;
   role: {
     id: string;
     name: string;
@@ -338,27 +342,68 @@ export default function ProfilePage() {
               <CardDescription>Manage your notification settings</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium">Email Notifications</p>
                     <p className="text-xs text-muted-foreground">Receive email updates about courses and deadlines</p>
                   </div>
-                  <Badge variant="outline">Enabled</Badge>
+                  <Switch
+                    checked={profile.notifyEmail}
+                    onCheckedChange={async (checked) => {
+                      const res = await fetch("/api/profile", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notifyEmail: checked }),
+                      });
+                      if (res.ok) {
+                        queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success("Notification preference updated");
+                      }
+                    }}
+                  />
                 </div>
+                <Separator />
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium">Deadline Reminders</p>
                     <p className="text-xs text-muted-foreground">Get notified before course deadlines</p>
                   </div>
-                  <Badge variant="outline">Enabled</Badge>
+                  <Switch
+                    checked={profile.notifyDeadline}
+                    onCheckedChange={async (checked) => {
+                      const res = await fetch("/api/profile", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notifyDeadline: checked }),
+                      });
+                      if (res.ok) {
+                        queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success("Notification preference updated");
+                      }
+                    }}
+                  />
                 </div>
+                <Separator />
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium">Quiz Results</p>
                     <p className="text-xs text-muted-foreground">Receive notifications for quiz completions</p>
                   </div>
-                  <Badge variant="outline">Enabled</Badge>
+                  <Switch
+                    checked={profile.notifyQuizResult}
+                    onCheckedChange={async (checked) => {
+                      const res = await fetch("/api/profile", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notifyQuizResult: checked }),
+                      });
+                      if (res.ok) {
+                        queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success("Notification preference updated");
+                      }
+                    }}
+                  />
                 </div>
               </div>
             </CardContent>

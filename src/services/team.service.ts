@@ -1,4 +1,5 @@
 import { teamRepository } from "@/repositories/team.repository";
+import { activityRepository } from "@/repositories/activity.repository";
 
 export class TeamService {
   async getById(id: string) {
@@ -12,13 +13,24 @@ export class TeamService {
     description?: string;
     department?: string;
     managerId: string;
+    createdBy?: string;
   }) {
-    return teamRepository.create({
+    const team = await teamRepository.create({
       name: data.name,
       description: data.description,
       department: data.department,
       manager: { connect: { id: data.managerId } },
     });
+
+    if (data.createdBy) {
+      await activityRepository.create({
+        userId: data.createdBy,
+        action: "TEAM_CREATED",
+        details: `Created team "${data.name}"`,
+      });
+    }
+
+    return team;
   }
 
   async update(id: string, data: {
@@ -26,7 +38,7 @@ export class TeamService {
     description?: string;
     department?: string;
     managerId?: string;
-  }) {
+  }, updatedBy?: string) {
     const team = await teamRepository.findById(id);
     if (!team) throw new Error("Team not found");
 
@@ -36,13 +48,34 @@ export class TeamService {
     if (data.department !== undefined) updateData.department = data.department;
     if (data.managerId) updateData.manager = { connect: { id: data.managerId } };
 
-    return teamRepository.update(id, updateData);
+    const updated = await teamRepository.update(id, updateData);
+
+    if (updatedBy) {
+      await activityRepository.create({
+        userId: updatedBy,
+        action: "TEAM_UPDATED",
+        details: `Updated team "${team.name}"`,
+      });
+    }
+
+    return updated;
   }
 
-  async delete(id: string) {
+  async delete(id: string, deletedBy?: string) {
     const team = await teamRepository.findById(id);
     if (!team) throw new Error("Team not found");
-    return teamRepository.delete(id);
+
+    const deleted = await teamRepository.delete(id);
+
+    if (deletedBy) {
+      await activityRepository.create({
+        userId: deletedBy,
+        action: "TEAM_DELETED",
+        details: `Deleted team "${team.name}"`,
+      });
+    }
+
+    return deleted;
   }
 
   async list(params: {

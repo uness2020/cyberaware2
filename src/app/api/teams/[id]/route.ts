@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { teamService } from "@/services/team.service";
 import { getCurrentUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/permissions";
 
 export async function GET(
   request: NextRequest,
@@ -32,9 +33,9 @@ export async function PUT(
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAdmin = user.role.name === "ADMIN";
-    if (!isAdmin) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "teams:write");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const { id } = await params;
@@ -59,9 +60,9 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const isAdmin = user.role.name === "ADMIN";
-    if (!isAdmin) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    const perm = await requirePermission(user, "teams:delete");
+    if (!perm.allowed) {
+      return NextResponse.json({ success: false, error: perm.error }, { status: 403 });
     }
 
     const { id } = await params;
