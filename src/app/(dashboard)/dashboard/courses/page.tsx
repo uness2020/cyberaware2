@@ -57,6 +57,8 @@ const courseSchema = z.object({
   description: z.string().optional(),
   content: z.string().optional(),
   contentType: z.string().optional(),
+  videoUrl: z.string().optional().nullable(),
+  pdfUrl: z.string().optional().nullable(),
   categoryId: z.string().optional(),
   required: z.boolean().optional(),
   estimatedMinutes: z.number().int().min(1).optional(),
@@ -71,6 +73,8 @@ interface Course {
   title: string;
   description: string | null;
   contentType: string;
+  videoUrl: string | null;
+  pdfUrl: string | null;
   status: string;
   required: boolean;
   estimatedMinutes: number;
@@ -242,6 +246,8 @@ export default function CoursesPage() {
       description: course.description || "",
       content: "",
       contentType: course.contentType,
+      videoUrl: course.videoUrl || "",
+      pdfUrl: course.pdfUrl || "",
       categoryId: course.category?.id || "",
       required: course.required,
       estimatedMinutes: course.estimatedMinutes,
@@ -470,6 +476,14 @@ export default function CoursesPage() {
                 </Select>
               </div>
             </div>
+            <div className="space-y-2">
+              <Label>Video URL (for Video courses)</Label>
+              <Input {...register("videoUrl")} placeholder="https://www.youtube.com/embed/..." />
+            </div>
+            <div className="space-y-2">
+              <Label>PDF URL (for PDF courses)</Label>
+              <Input {...register("pdfUrl")} placeholder="https://example.com/document.pdf" />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Est. Minutes</Label>
@@ -546,6 +560,14 @@ export default function CoursesPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Video URL (for Video courses)</Label>
+              <Input {...registerEdit("videoUrl")} placeholder="https://www.youtube.com/embed/..." />
+            </div>
+            <div className="space-y-2">
+              <Label>PDF URL (for PDF courses)</Label>
+              <Input {...registerEdit("pdfUrl")} placeholder="https://example.com/document.pdf" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

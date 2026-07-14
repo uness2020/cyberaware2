@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock, Users, BookOpen, CheckCircle, Lock, Brain } from "lucide-react";
+import { ArrowLeft, Clock, Users, BookOpen, CheckCircle, Lock, Brain, Video, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -249,9 +249,46 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
             </Card>
           )}
 
+          {course.contentType === "VIDEO" && course.videoUrl && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <Video className="h-5 w-5" /> Video Content
+              </h3>
+              <div className="aspect-video rounded-lg overflow-hidden border">
+                <iframe
+                  src={course.videoUrl}
+                  className="w-full h-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          )}
+
+          {course.contentType === "PDF" && course.pdfUrl && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <FileText className="h-5 w-5" /> PDF Document
+              </h3>
+              <div className="rounded-lg overflow-hidden border">
+                <iframe
+                  src={course.pdfUrl}
+                  className="w-full h-[800px]"
+                />
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                <a href={course.pdfUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
+                  Open PDF in new tab
+                </a>
+              </p>
+            </div>
+          )}
+
           {course.content && (
             <div>
-              <h3 className="text-lg font-semibold mb-2">Course Content</h3>
+              <h3 className="text-lg font-semibold mb-2">
+                {course.contentType === "ARTICLE" ? "Article Content" : "Additional Notes"}
+              </h3>
               <div className="prose prose-sm max-w-none text-muted-foreground whitespace-pre-wrap">
                 {course.content}
               </div>
