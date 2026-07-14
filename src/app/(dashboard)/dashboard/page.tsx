@@ -44,7 +44,7 @@ function StatCard({
 }) {
   const router = useRouter();
   return (
-    <Card className="bg-[#141414] border-white/[0.08] hover:border-primary/20 hover:glow-green-sm transition-all duration-300">
+    <Card className="bg-[#141414] border-white/[0.08] hover:border-white/[0.12] transition-all duration-300">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-zinc-400">{title}</CardTitle>
         <Icon className="h-4 w-4 text-primary" />

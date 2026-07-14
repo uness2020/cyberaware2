@@ -147,7 +147,7 @@ function SidebarNav({
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-primary/10 text-primary border-glow"
+                    ? "bg-white/[0.06] text-primary"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
                 title={collapsed ? item.title : undefined}
