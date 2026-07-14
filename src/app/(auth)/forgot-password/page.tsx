@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, CheckCircle2 } from "lucide-react";
+import { Loader2, CheckCircle2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -46,43 +46,42 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">CA</span>
+        <div className="text-center mb-10">
+          <Link href="/" className="inline-flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center">
+              <Shield className="h-6 w-6 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-bold">CyberAware</span>
+            <span className="text-2xl font-bold tracking-tight text-zinc-100">CyberAware</span>
           </Link>
         </div>
 
-        <Card className="border-0 shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl font-bold">Forgot password?</CardTitle>
-            <CardDescription>
-              Enter your email and we&apos;ll send you a reset link
-            </CardDescription>
+        <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
+          <CardHeader className="space-y-1 text-center pb-6">
+            <CardTitle className="text-xl font-semibold text-zinc-100">Forgot password?</CardTitle>
+            <p className="text-sm text-zinc-400">Enter your email and we&apos;ll send you a reset link</p>
           </CardHeader>
           <CardContent>
             {isSuccess ? (
               <div className="text-center space-y-4">
-                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-                <p className="text-muted-foreground">
+                <CheckCircle2 className="h-12 w-12 text-primary mx-auto" />
+                <p className="text-zinc-400 text-sm">
                   If an account exists with that email, you&apos;ve received a password reset link.
                 </p>
-                <Link href="/login" className="inline-flex items-center justify-center h-9 w-full rounded-lg border border-input bg-background text-sm font-medium hover:bg-muted transition-colors">
+                <Link href="/login" className="inline-flex items-center justify-center h-10 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] text-sm font-medium text-zinc-300 hover:bg-white/[0.08] transition-colors">
                   Back to login
                 </Link>
               </div>
             ) : (
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email" className="text-zinc-300 text-sm">Email</Label>
                   <Input
                     id="email"
                     type="email"
                     placeholder="name@company.com"
+                    className="bg-white/[0.04] border-white/[0.08] text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20"
                     {...register("email")}
                     aria-invalid={!!errors.email}
                   />
@@ -91,7 +90,7 @@ export default function ForgotPasswordPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" disabled={isLoading}>
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -102,7 +101,7 @@ export default function ForgotPasswordPage() {
                   )}
                 </Button>
 
-                <Link href="/login" className="inline-flex items-center justify-center h-9 w-full text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                <Link href="/login" className="inline-flex items-center justify-center h-10 w-full text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors">
                   Back to login
                 </Link>
               </form>

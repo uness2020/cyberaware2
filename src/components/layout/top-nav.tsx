@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Moon, Sun, LogOut, LogOutIcon, User, Settings, Menu } from "lucide-react";
-import { useTheme } from "next-themes";
+import { LogOut, LogOutIcon, User, Settings, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -23,7 +22,6 @@ interface TopNavProps {
 
 export function TopNav({ user, onMobileToggle }: TopNavProps) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
 
@@ -56,68 +54,58 @@ export function TopNav({ user, onMobileToggle }: TopNavProps) {
   }
 
   return (
-    <header className="h-16 border-b bg-card flex items-center justify-between px-6">
+    <header className="h-16 border-b border-white/[0.06] bg-[#0a0a0a] flex items-center justify-between px-6">
       <div className="flex items-center gap-4">
         {onMobileToggle && (
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="md:hidden text-zinc-400 hover:text-zinc-200"
             onClick={onMobileToggle}
           >
             <Menu className="h-5 w-5" />
             <span className="sr-only">Toggle menu</span>
           </Button>
         )}
-        <h1 className="text-lg font-semibold">Dashboard</h1>
+        <h1 className="text-lg font-semibold text-zinc-100">Dashboard</h1>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        >
-          <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          <span className="sr-only">Toggle theme</span>
-        </Button>
-
         <NotificationDropdown />
 
         <DropdownMenu>
           <DropdownMenuTrigger>
-            <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+            <Button variant="ghost" className="relative h-9 w-9 rounded-full hover:bg-white/[0.06]">
               <Avatar className="h-9 w-9">
                 <AvatarImage src={user.avatarUrl || undefined} alt={user.firstName} />
-                <AvatarFallback>{initials}</AvatarFallback>
+                <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">{initials}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="end">
+          <DropdownMenuContent className="w-56 bg-[#141414] border-white/[0.08]" align="end">
             <div className="flex items-center justify-start gap-2 p-2">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
-                <p className="text-xs text-muted-foreground">{user.email}</p>
+                <p className="text-sm font-medium text-zinc-100">{user.firstName} {user.lastName}</p>
+                <p className="text-xs text-zinc-400">{user.email}</p>
               </div>
             </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/dashboard/profile")}>
+            <DropdownMenuSeparator className="bg-white/[0.06]" />
+            <DropdownMenuItem className="text-zinc-300 focus:bg-white/[0.06] focus:text-zinc-100" onClick={() => router.push("/dashboard/profile")}>
               <User className="mr-2 h-4 w-4" />
               Profile
             </DropdownMenuItem>
             {user.role.name === "ADMIN" && (
-              <DropdownMenuItem onClick={() => router.push("/dashboard/settings")}>
+              <DropdownMenuItem className="text-zinc-300 focus:bg-white/[0.06] focus:text-zinc-100" onClick={() => router.push("/dashboard/settings")}>
                 <Settings className="mr-2 h-4 w-4" />
                 Settings
               </DropdownMenuItem>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} disabled={isLoggingOut}>
+            <DropdownMenuSeparator className="bg-white/[0.06]" />
+            <DropdownMenuItem className="text-zinc-300 focus:bg-white/[0.06] focus:text-zinc-100" onClick={handleLogout} disabled={isLoggingOut}>
               <LogOut className="mr-2 h-4 w-4" />
               {isLoggingOut ? "Logging out..." : "Log out"}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleLogoutAll} disabled={isLoggingOutAll}>
+            <DropdownMenuItem className="text-zinc-300 focus:bg-white/[0.06] focus:text-zinc-100" onClick={handleLogoutAll} disabled={isLoggingOutAll}>
               <LogOutIcon className="mr-2 h-4 w-4" />
               {isLoggingOutAll ? "Logging out..." : "Logout from all devices"}
             </DropdownMenuItem>

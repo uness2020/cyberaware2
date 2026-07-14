@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Loader2, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, CheckCircle2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 
 const resetPasswordSchema = z.object({
@@ -71,11 +71,11 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
-            <Card className="w-full max-w-md border-0 shadow-xl">
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] p-4">
+            <Card className="w-full max-w-md bg-[#141414] border-white/[0.08]">
           <CardContent className="pt-6 text-center">
-            <p className="text-muted-foreground mb-4">Invalid reset link</p>
-            <Link href="/forgot-password" className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/80 transition-colors">
+            <p className="text-zinc-400 mb-4 text-sm">Invalid reset link</p>
+            <Link href="/forgot-password" className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
               Request new link
             </Link>
           </CardContent>
@@ -85,44 +85,43 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">CA</span>
+        <div className="text-center mb-10">
+          <Link href="/" className="inline-flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center">
+              <Shield className="h-6 w-6 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-bold">CyberAware</span>
+            <span className="text-2xl font-bold tracking-tight text-zinc-100">CyberAware</span>
           </Link>
         </div>
 
-        <Card className="border-0 shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl font-bold">Reset password</CardTitle>
-            <CardDescription>
-              Enter your new password below
-            </CardDescription>
+        <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
+          <CardHeader className="space-y-1 text-center pb-6">
+            <CardTitle className="text-xl font-semibold text-zinc-100">Reset password</CardTitle>
+            <p className="text-sm text-zinc-400">Enter your new password below</p>
           </CardHeader>
           <CardContent>
             {isSuccess ? (
               <div className="text-center space-y-4">
-                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-                <p className="text-muted-foreground">
+                <CheckCircle2 className="h-12 w-12 text-primary mx-auto" />
+                <p className="text-zinc-400 text-sm">
                   Your password has been reset successfully.
                 </p>
-                <Button onClick={() => router.push("/login")} className="w-full">
+                <Button onClick={() => router.push("/login")} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium">
                   Go to login
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="password">New password</Label>
+                  <Label htmlFor="password" className="text-zinc-300 text-sm">New password</Label>
                   <div className="relative">
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
                       placeholder="Enter new password"
+                      className="bg-white/[0.04] border-white/[0.08] text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20"
                       {...register("password")}
                       aria-invalid={!!errors.password}
                     />
@@ -130,13 +129,13 @@ export default function ResetPasswordPage() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-zinc-500 hover:text-zinc-300"
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
-                        <EyeOff className="h-4 w-4 text-muted-foreground" />
+                        <EyeOff className="h-4 w-4" />
                       ) : (
-                        <Eye className="h-4 w-4 text-muted-foreground" />
+                        <Eye className="h-4 w-4" />
                       )}
                     </Button>
                   </div>
@@ -146,11 +145,12 @@ export default function ResetPasswordPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm password</Label>
+                  <Label htmlFor="confirmPassword" className="text-zinc-300 text-sm">Confirm password</Label>
                   <Input
                     id="confirmPassword"
                     type="password"
                     placeholder="Confirm new password"
+                    className="bg-white/[0.04] border-white/[0.08] text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20"
                     {...register("confirmPassword")}
                     aria-invalid={!!errors.confirmPassword}
                   />
@@ -159,7 +159,7 @@ export default function ResetPasswordPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium" disabled={isLoading}>
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

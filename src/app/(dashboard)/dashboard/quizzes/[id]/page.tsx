@@ -163,11 +163,11 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
 
         <Card>
           <CardHeader className="text-center">
-            <div className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 ${result.passed ? "bg-green-100 dark:bg-green-900" : "bg-red-100 dark:bg-red-900"}`}>
+            <div className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 ${result.passed ? "bg-primary/10" : "bg-destructive/10"}`}>
               {result.passed ? (
-                <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
+                <CheckCircle className="h-8 w-8 text-primary" />
               ) : (
-                <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+                <XCircle className="h-8 w-8 text-destructive" />
               )}
             </div>
             <CardTitle className="text-2xl">
@@ -213,14 +213,14 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
                               key={option}
                               className={`flex items-center gap-2 p-2 rounded text-sm ${
                                 isCorrect
-                                  ? "bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300"
+                                  ? "bg-primary/5 text-primary"
                                   : isSelected
-                                  ? "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300"
+                                  ? "bg-destructive/5 text-destructive"
                                   : ""
                               }`}
                             >
-                              {isCorrect && <CheckCircle className="h-4 w-4 text-green-600" />}
-                              {isSelected && !isCorrect && <XCircle className="h-4 w-4 text-red-600" />}
+                              {isCorrect && <CheckCircle className="h-4 w-4 text-primary" />}
+                              {isSelected && !isCorrect && <XCircle className="h-4 w-4 text-destructive" />}
                               {option}
                             </div>
                           );

@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
@@ -67,32 +67,31 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">CA</span>
+        <div className="text-center mb-10">
+          <Link href="/" className="inline-flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center">
+              <Shield className="h-6 w-6 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-bold">CyberAware</span>
+            <span className="text-2xl font-bold tracking-tight text-zinc-100">CyberAware</span>
           </Link>
         </div>
 
-        <Card className="border-0 shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-            <CardDescription>
-              Sign in to your account to continue
-            </CardDescription>
+        <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
+          <CardHeader className="space-y-1 text-center pb-6">
+            <CardTitle className="text-xl font-semibold text-zinc-100">Welcome back</CardTitle>
+            <p className="text-sm text-zinc-400">Sign in to your account to continue</p>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-zinc-300 text-sm">Email</Label>
                 <Input
                   id="email"
                   type="email"
                   placeholder="name@company.com"
+                  className="bg-white/[0.04] border-white/[0.08] text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20"
                   {...register("email")}
                   aria-invalid={!!errors.email}
                 />
@@ -103,10 +102,10 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password" className="text-zinc-300 text-sm">Password</Label>
                   <Link
                     href="/forgot-password"
-                    className="text-sm text-primary hover:underline"
+                    className="text-sm text-primary hover:text-primary/80 transition-colors"
                   >
                     Forgot password?
                   </Link>
@@ -116,6 +115,7 @@ export default function LoginPage() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
+                    className="bg-white/[0.04] border-white/[0.08] text-zinc-100 placeholder:text-zinc-500 focus:border-primary focus:ring-primary/20"
                     {...register("password")}
                     aria-invalid={!!errors.password}
                   />
@@ -123,13 +123,13 @@ export default function LoginPage() {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-zinc-500 hover:text-zinc-300"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                      <EyeOff className="h-4 w-4" />
                     ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
+                      <Eye className="h-4 w-4" />
                     )}
                   </Button>
                 </div>
@@ -141,16 +141,21 @@ export default function LoginPage() {
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="rememberMe"
+                  className="border-white/[0.15] data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   onCheckedChange={(checked) => {
                     setValue("rememberMe", checked === true);
                   }}
                 />
-                <Label htmlFor="rememberMe" className="text-sm font-normal cursor-pointer">
+                <Label htmlFor="rememberMe" className="text-sm font-normal text-zinc-400 cursor-pointer">
                   Remember me
                 </Label>
               </div>
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button
+                type="submit"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+                disabled={isLoading}
+              >
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -162,12 +167,12 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 text-center text-sm text-muted-foreground">
-              Demo accounts:
-              <div className="mt-2 space-y-1 text-xs">
-                <p>Admin: admin@cyberaware.com / Admin123!</p>
-                <p>Manager: manager@cyberaware.com / Manager123!</p>
-                <p>User: user@cyberaware.com / User123!</p>
+            <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
+              <p className="text-xs text-zinc-500 mb-3">Demo accounts</p>
+              <div className="space-y-1 text-xs text-zinc-500 font-mono">
+                <p>admin@cyberaware.com / Admin123!</p>
+                <p>manager@cyberaware.com / Manager123!</p>
+                <p>user@cyberaware.com / User123!</p>
               </div>
             </div>
           </CardContent>

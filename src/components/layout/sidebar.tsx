@@ -124,19 +124,19 @@ function SidebarNav({
 
   return (
     <>
-      <div className="flex h-16 items-center border-b px-4">
-        <Link href="/dashboard" className="flex items-center gap-2" onClick={onNavClick}>
+      <div className="flex h-16 items-center border-b border-white/[0.06] px-4">
+        <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onNavClick}>
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
             <span className="text-primary-foreground font-bold text-sm">CA</span>
           </div>
           {!collapsed && (
-            <span className="text-lg font-bold">CyberAware</span>
+            <span className="text-lg font-bold tracking-tight">CyberAware</span>
           )}
         </Link>
       </div>
 
-      <ScrollArea className="flex-1 py-4">
-        <nav className="space-y-1 px-2">
+      <ScrollArea className="flex-1 py-3">
+        <nav className="space-y-0.5 px-2">
           {filteredNavItems.map((item) => {
             const isActive = pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -145,15 +145,15 @@ function SidebarNav({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    ? "bg-primary/10 text-primary border-glow"
+                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
                 title={collapsed ? item.title : undefined}
                 onClick={onNavClick}
               >
-                <item.icon className="h-4 w-4 flex-shrink-0" />
+                <item.icon className={cn("h-4 w-4 flex-shrink-0", isActive && "text-primary")} />
                 {!collapsed && <span>{item.title}</span>}
               </Link>
             );
@@ -162,11 +162,11 @@ function SidebarNav({
       </ScrollArea>
 
       {onToggle && (
-        <div className="border-t p-2">
+        <div className="border-t border-white/[0.06] p-2">
           <Button
             variant="ghost"
             size="icon"
-            className="w-full"
+            className="w-full text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
             onClick={onToggle}
           >
             {collapsed ? (
@@ -186,7 +186,7 @@ export function Sidebar({ user, collapsed, onToggle, mobileOpen, onMobileToggle 
     <>
       <aside
         className={cn(
-          "relative hidden md:flex flex-col border-r bg-card transition-all duration-300",
+          "relative hidden md:flex flex-col border-r border-white/[0.06] bg-sidebar transition-all duration-300",
           collapsed ? "w-16" : "w-64"
         )}
       >
@@ -194,7 +194,7 @@ export function Sidebar({ user, collapsed, onToggle, mobileOpen, onMobileToggle 
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={onMobileToggle}>
-        <SheetContent side="left" showCloseButton={false} className="w-64 p-0">
+        <SheetContent side="left" showCloseButton={false} className="w-64 p-0 bg-sidebar border-white/[0.06]">
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
           </SheetHeader>

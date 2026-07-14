@@ -44,24 +44,24 @@ function StatCard({
 }) {
   const router = useRouter();
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="bg-[#141414] border-white/[0.08] hover:border-primary/20 hover:glow-green-sm transition-all duration-300">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <CardTitle className="text-sm font-medium text-zinc-400">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-primary" />
       </CardHeader>
       <CardContent>
         {loading ? (
-          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-20 bg-white/[0.04]" />
         ) : (
-          <div className="text-2xl font-bold">{value}</div>
+          <div className="text-2xl font-bold text-zinc-100">{value}</div>
         )}
         {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <p className="text-xs text-zinc-500 mt-1">{description}</p>
         )}
         {action && !loading && (
           <Button
             variant="link"
-            className="p-0 h-auto mt-1 text-xs"
+            className="p-0 h-auto mt-2 text-xs text-primary hover:text-primary/80"
             onClick={() => router.push(action.href)}
           >
             {action.label} →
@@ -75,16 +75,16 @@ function StatCard({
 function getActivityBadge(action: string) {
   switch (action) {
     case "LOGIN":
-      return <Badge variant="default" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">Login</Badge>;
+      return <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">Login</Badge>;
     case "LOGOUT":
     case "LOGOUT_ALL":
-      return <Badge variant="secondary">Logout</Badge>;
+      return <Badge className="bg-white/[0.04] text-zinc-400 border-white/[0.06] text-xs">Logout</Badge>;
     case "PASSWORD_CHANGED":
-      return <Badge variant="outline" className="border-orange-300 text-orange-700">Password Change</Badge>;
+      return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs">Password Change</Badge>;
     case "SYSTEM_SETUP":
-      return <Badge variant="outline">System</Badge>;
+      return <Badge className="bg-white/[0.04] text-zinc-400 border-white/[0.06] text-xs">System</Badge>;
     default:
-      return <Badge variant="outline">{action.replace(/_/g, " ")}</Badge>;
+      return <Badge className="bg-white/[0.04] text-zinc-400 border-white/[0.06] text-xs">{action.replace(/_/g, " ")}</Badge>;
   }
 }
 
@@ -102,8 +102,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Dashboard</h2>
-        <p className="text-muted-foreground">
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">Dashboard</h2>
+        <p className="text-zinc-400 text-sm mt-1">
           Welcome back! Here&apos;s an overview of your platform.
         </p>
       </div>
@@ -142,10 +142,10 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card className="bg-[#141414] border-white/[0.08]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-zinc-100">
+              <Activity className="h-5 w-5 text-primary" />
               Recent Activity
             </CardTitle>
           </CardHeader>
@@ -153,7 +153,7 @@ export default function DashboardPage() {
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
+                  <Skeleton key={i} className="h-12 w-full bg-white/[0.04] rounded-lg" />
                 ))}
               </div>
             ) : stats?.recentActivities && stats.recentActivities.length > 0 ? (
@@ -161,20 +161,20 @@ export default function DashboardPage() {
                 {stats.recentActivities.map((activity) => (
                   <div
                     key={activity.id}
-                    className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"
+                    className="flex items-center justify-between border-b border-white/[0.06] pb-3 last:border-0 last:pb-0"
                   >
                     <div className="flex items-center gap-3">
                       {getActivityBadge(activity.action)}
                       <div>
-                        <p className="text-sm font-medium">
+                        <p className="text-sm font-medium text-zinc-200">
                           {activity.user.firstName} {activity.user.lastName}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-zinc-500">
                           {activity.details || activity.action}
                         </p>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">
+                    <p className="text-xs text-zinc-500 whitespace-nowrap">
                       {formatDistanceToNow(new Date(activity.createdAt), {
                         addSuffix: true,
                       })}
@@ -184,8 +184,8 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="text-center py-8">
-                <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">
+                <Activity className="h-12 w-12 text-zinc-600 mx-auto mb-3" />
+                <p className="text-sm text-zinc-500">
                   No recent activity
                 </p>
               </div>
@@ -193,10 +193,10 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-[#141414] border-white/[0.08]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-zinc-100">
+              <TrendingUp className="h-5 w-5 text-primary" />
               Quick Stats
             </CardTitle>
           </CardHeader>
@@ -204,33 +204,33 @@ export default function DashboardPage() {
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
+                  <Skeleton key={i} className="h-12 w-full bg-white/[0.04] rounded-lg" />
                 ))}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Quiz Pass Rate</span>
+                    <Clock className="h-4 w-4 text-primary" />
+                    <span className="text-sm text-zinc-300">Quiz Pass Rate</span>
                   </div>
-                  <span className="font-medium">
+                  <span className="font-medium text-zinc-100">
                     {stats?.totalQuizzes ? "75%" : "N/A"}
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Published Courses</span>
+                    <BookOpen className="h-4 w-4 text-primary" />
+                    <span className="text-sm text-zinc-300">Published Courses</span>
                   </div>
-                  <span className="font-medium">{stats?.totalCourses ?? 0}</span>
+                  <span className="font-medium text-zinc-100">{stats?.totalCourses ?? 0}</span>
                 </div>
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Team Members</span>
+                    <Users className="h-4 w-4 text-primary" />
+                    <span className="text-sm text-zinc-300">Team Members</span>
                   </div>
-                  <span className="font-medium">{stats?.totalTeams ?? 0}</span>
+                  <span className="font-medium text-zinc-100">{stats?.totalTeams ?? 0}</span>
                 </div>
               </div>
             )}

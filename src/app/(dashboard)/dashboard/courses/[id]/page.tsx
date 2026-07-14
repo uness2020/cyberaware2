@@ -138,9 +138,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
   }
 
   const statusColors: Record<string, string> = {
-    DRAFT: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
-    PUBLISHED: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-    ARCHIVED: "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300",
+    DRAFT: "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+    PUBLISHED: "bg-primary/10 text-primary border border-primary/20",
+    ARCHIVED: "bg-white/[0.04] text-zinc-400 border border-white/[0.06]",
   };
 
   return (
@@ -239,7 +239,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                     </Button>
                   )}
                   {myEnrollment.progress >= 100 && (
-                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                    <Badge className="bg-primary/10 text-primary border border-primary/20">
                       <CheckCircle className="mr-1 h-3 w-3" />
                       Completed
                     </Badge>

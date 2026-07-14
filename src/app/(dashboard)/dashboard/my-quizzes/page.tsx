@@ -105,8 +105,8 @@ export default function MyQuizzesPage() {
                   </CardDescription>
                 </div>
                 <Badge className={bestAttempt.passed
-                  ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300"
-                  : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300"
+                  ? "bg-primary/10 text-primary border border-primary/20"
+                  : "bg-destructive/10 text-destructive border border-destructive/20"
                 }>
                   {bestAttempt.passed ? (
                     <><CheckCircle className="mr-1 h-3 w-3" /> Passed</>

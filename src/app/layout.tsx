@@ -25,8 +25,7 @@ export default function RootLayout({
       <body className="min-h-full bg-background font-sans antialiased">
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem
+          defaultTheme="dark"
           disableTransitionOnChange
         >
           <TooltipProvider>
