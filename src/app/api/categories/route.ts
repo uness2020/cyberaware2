@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const pageSize = parseInt(searchParams.get("pageSize") || "50");
     const search = searchParams.get("search") || undefined;
 
-    const result = await categoryService.list({ page, pageSize, search });
+    const result = await categoryService.list({ page, pageSize, search, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const category = await categoryService.create(validation.data);
+    const category = await categoryService.create({ ...validation.data, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: category }, { status: 201 });
   } catch (error) {

@@ -52,11 +52,12 @@ export class TeamRepository {
     pageSize?: number;
     search?: string;
     managerId?: string;
+    tenantId: string;
   }) {
-    const { page = 1, pageSize = 10, search, managerId } = params;
+    const { page = 1, pageSize = 10, search, managerId, tenantId } = params;
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.TeamWhereInput = {};
+    const where: Prisma.TeamWhereInput = { tenantId };
     if (search) {
       where.OR = [
         { name: { contains: search } },

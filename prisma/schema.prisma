@@ -7,6 +7,22 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users            User[]
+  teams            Team[]
+  categories       Category[]
+  courses          Course[]
+  companySettings  CompanySettings[]
+
+  @@index([slug])
+}
+
 model Permission {
   id          String   @id @default(uuid())
   name        String   @unique
@@ -59,6 +75,9 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  tenantId          String
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+
   roleId            String
   role              Role      @relation(fields: [roleId], references: [id])
 
@@ -79,6 +98,7 @@ model User {
   @@index([email])
   @@index([status])
   @@index([roleId])
+  @@index([tenantId])
 }
 
 model Team {
@@ -89,12 +109,16 @@ model Team {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
   managerId String
   manager   User    @relation("TeamManager", fields: [managerId], references: [id])
 
   members UserTeam[]
 
   @@index([managerId])
+  @@index([tenantId])
 }
 
 model UserTeam {
@@ -178,20 +202,28 @@ model CompanySettings {
   supportEmail    String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
 }
 
 model Category {
   id          String   @id @default(uuid())
-  name        String   @unique
+  name        String
   description String?
   color       String?
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
   courses Course[]
 
+  @@unique([tenantId, name])
   @@index([sortOrder])
+  @@index([tenantId])
 }
 
 model Course {
@@ -211,6 +243,9 @@ model Course {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id])
 
@@ -220,6 +255,7 @@ model Course {
   @@index([categoryId])
   @@index([status])
   @@index([sortOrder])
+  @@index([tenantId])
 }
 
 model CourseEnrollment {

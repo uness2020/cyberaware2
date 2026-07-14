@@ -23,6 +23,7 @@ export class UserService {
     jobTitle?: string;
     department?: string;
     createdBy?: string;
+    tenantId: string;
   }) {
     const existing = await userRepository.findByEmail(data.email);
     if (existing) throw new Error("Email already exists");
@@ -38,6 +39,7 @@ export class UserService {
       phone: data.phone,
       jobTitle: data.jobTitle,
       department: data.department,
+      tenant: { connect: { id: data.tenantId } },
     });
 
     if (data.createdBy) {
@@ -95,6 +97,7 @@ export class UserService {
     search?: string;
     status?: string;
     roleId?: string;
+    tenantId: string;
   }) {
     return userRepository.findMany(params);
   }

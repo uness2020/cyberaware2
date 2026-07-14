@@ -6,6 +6,19 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding database...");
 
+  const defaultTenant = await prisma.tenant.upsert({
+    where: { slug: "cyberaware-demo" },
+    update: {},
+    create: {
+      name: "CyberAware Demo",
+      slug: "cyberaware-demo",
+    },
+  });
+
+  const tenantId = defaultTenant.id;
+
+  console.log(`Created tenant: ${defaultTenant.name} (${tenantId})`);
+
   const permissions = [
     "users:read",
     "users:write",
@@ -113,6 +126,7 @@ async function main() {
       roleId: adminRole.id,
       status: "ACTIVE",
       emailVerified: true,
+      tenantId,
     },
   });
 
@@ -127,6 +141,7 @@ async function main() {
       roleId: managerRole.id,
       status: "ACTIVE",
       emailVerified: true,
+      tenantId,
     },
   });
 
@@ -141,6 +156,7 @@ async function main() {
       roleId: userRole.id,
       status: "ACTIVE",
       emailVerified: true,
+      tenantId,
     },
   });
 
@@ -152,6 +168,7 @@ async function main() {
       description: "Core security operations team",
       department: "IT Security",
       managerId: manager.id,
+      tenantId,
     },
   });
 
@@ -196,52 +213,57 @@ async function main() {
       timezone: "UTC",
       language: "en",
       sessionDuration: 30,
+      tenantId,
     },
   });
 
   console.log("Created company settings");
 
   const phishingCategory = await prisma.category.upsert({
-    where: { name: "Phishing Awareness" },
+    where: { tenantId_name: { tenantId, name: "Phishing Awareness" } },
     update: {},
     create: {
       name: "Phishing Awareness",
       description: "Learn to identify and prevent phishing attacks",
       color: "#EF4444",
       sortOrder: 1,
+      tenantId,
     },
   });
 
   const passwordCategory = await prisma.category.upsert({
-    where: { name: "Password Security" },
+    where: { tenantId_name: { tenantId, name: "Password Security" } },
     update: {},
     create: {
       name: "Password Security",
       description: "Best practices for password management",
       color: "#F59E0B",
       sortOrder: 2,
+      tenantId,
     },
   });
 
   const dataCategory = await prisma.category.upsert({
-    where: { name: "Data Protection" },
+    where: { tenantId_name: { tenantId, name: "Data Protection" } },
     update: {},
     create: {
       name: "Data Protection",
       description: "Protecting sensitive data and privacy",
       color: "#10B981",
       sortOrder: 3,
+      tenantId,
     },
   });
 
   const networkCategory = await prisma.category.upsert({
-    where: { name: "Network Security" },
+    where: { tenantId_name: { tenantId, name: "Network Security" } },
     update: {},
     create: {
       name: "Network Security",
       description: "Securing networks and connections",
       color: "#6366F1",
       sortOrder: 4,
+      tenantId,
     },
   });
 
@@ -262,6 +284,7 @@ async function main() {
       estimatedMinutes: 15,
       deadlineDays: 7,
       categoryId: phishingCategory.id,
+      tenantId,
     },
   });
 
@@ -280,6 +303,7 @@ async function main() {
       estimatedMinutes: 10,
       deadlineDays: 14,
       categoryId: passwordCategory.id,
+      tenantId,
     },
   });
 
@@ -298,6 +322,7 @@ async function main() {
       estimatedMinutes: 20,
       deadlineDays: null,
       categoryId: dataCategory.id,
+      tenantId,
     },
   });
 
@@ -316,6 +341,7 @@ async function main() {
       estimatedMinutes: 12,
       deadlineDays: null,
       categoryId: networkCategory.id,
+      tenantId,
     },
   });
 

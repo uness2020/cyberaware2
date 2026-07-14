@@ -1,4 +1,4 @@
-export type { User, Role, Permission, Team, UserTeam, Session, RefreshToken, Activity, CompanySettings, Category, Course, CourseEnrollment, Quiz, Question, QuizAttempt, Notification } from "@prisma/client";
+export type { User, Role, Permission, Team, UserTeam, Session, RefreshToken, Activity, CompanySettings, Category, Course, CourseEnrollment, Quiz, Question, QuizAttempt, Notification, Tenant } from "@prisma/client";
 
 export type UserRoleName = "USER" | "MANAGER" | "ADMIN";
 
@@ -6,6 +6,7 @@ export interface JWTPayload {
   userId: string;
   email: string;
   role: string;
+  tenantId: string;
 }
 
 export interface AuthUser {
@@ -14,6 +15,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   avatarUrl: string | null;
+  tenantId: string;
   role: {
     id: string;
     name: string;

@@ -46,11 +46,12 @@ export class CourseRepository {
     status?: string;
     categoryId?: string;
     required?: boolean;
+    tenantId: string;
   }) {
-    const { page = 1, pageSize = 10, search, status, categoryId, required } = params;
+    const { page = 1, pageSize = 10, search, status, categoryId, required, tenantId } = params;
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.CourseWhereInput = {};
+    const where: Prisma.CourseWhereInput = { tenantId };
     if (search) {
       where.OR = [
         { title: { contains: search } },

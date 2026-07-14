@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { quizRepository } from "@/repositories/quiz.repository";
 import { quizAttemptRepository } from "@/repositories/quiz-attempt.repository";
 import { enrollmentRepository } from "@/repositories/enrollment.repository";
+import { userRepository } from "@/repositories/user.repository";
 
 export class QuizService {
   async getById(id: string) {
@@ -208,6 +209,13 @@ export class QuizService {
           progress
         );
       }
+    }
+
+    const fullUser = await userRepository.findById(userId);
+    if (fullUser) {
+      import("@/services/email.service").then(({ emailService }) =>
+        emailService.sendQuizResultEmail(fullUser.email, quiz.title, score, totalPoints, passed).catch(() => {})
+      );
     }
 
     return attempt;

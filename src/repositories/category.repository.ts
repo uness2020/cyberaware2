@@ -11,8 +11,8 @@ export class CategoryRepository {
     });
   }
 
-  async findByName(name: string) {
-    return prisma.category.findUnique({ where: { name } });
+  async findByName(name: string, tenantId: string) {
+    return prisma.category.findUnique({ where: { tenantId_name: { tenantId, name } } });
   }
 
   async create(data: Prisma.CategoryCreateInput) {
@@ -38,11 +38,12 @@ export class CategoryRepository {
     page?: number;
     pageSize?: number;
     search?: string;
+    tenantId: string;
   }) {
-    const { page = 1, pageSize = 50, search } = params;
+    const { page = 1, pageSize = 50, search, tenantId } = params;
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.CategoryWhereInput = {};
+    const where: Prisma.CategoryWhereInput = { tenantId };
     if (search) {
       where.OR = [
         { name: { contains: search } },
@@ -70,8 +71,8 @@ export class CategoryRepository {
     };
   }
 
-  async count() {
-    return prisma.category.count();
+  async count(tenantId?: string) {
+    return prisma.category.count({ where: tenantId ? { tenantId } : undefined });
   }
 }
 

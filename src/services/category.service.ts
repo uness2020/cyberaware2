@@ -12,14 +12,16 @@ export class CategoryService {
     description?: string;
     color?: string;
     sortOrder?: number;
+    tenantId: string;
   }) {
-    const existing = await categoryRepository.findByName(data.name);
+    const existing = await categoryRepository.findByName(data.name, data.tenantId);
     if (existing) throw new Error("Category name already exists");
     return categoryRepository.create({
       name: data.name,
       description: data.description,
       color: data.color,
       sortOrder: data.sortOrder ?? 0,
+      tenant: { connect: { id: data.tenantId } },
     });
   }
 
@@ -30,13 +32,14 @@ export class CategoryService {
       description?: string;
       color?: string;
       sortOrder?: number;
-    }
+    },
+    tenantId?: string
   ) {
     const category = await categoryRepository.findById(id);
     if (!category) throw new Error("Category not found");
 
-    if (data.name && data.name !== category.name) {
-      const existing = await categoryRepository.findByName(data.name);
+    if (data.name && data.name !== category.name && tenantId) {
+      const existing = await categoryRepository.findByName(data.name, tenantId);
       if (existing) throw new Error("Category name already exists");
     }
 
@@ -54,12 +57,12 @@ export class CategoryService {
     return categoryRepository.delete(id);
   }
 
-  async list(params: { page?: number; pageSize?: number; search?: string }) {
+  async list(params: { page?: number; pageSize?: number; search?: string; tenantId: string }) {
     return categoryRepository.findMany(params);
   }
 
-  async count() {
-    return categoryRepository.count();
+  async count(tenantId?: string) {
+    return categoryRepository.count(tenantId);
   }
 }
 

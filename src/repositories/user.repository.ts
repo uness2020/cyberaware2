@@ -64,11 +64,12 @@ export class UserRepository {
     search?: string;
     status?: string;
     roleId?: string;
+    tenantId: string;
   }) {
-    const { page = 1, pageSize = 10, search, status, roleId } = params;
+    const { page = 1, pageSize = 10, search, status, roleId, tenantId } = params;
     const skip = (page - 1) * pageSize;
 
-    const where: Prisma.UserWhereInput = {};
+    const where: Prisma.UserWhereInput = { tenantId };
     if (search) {
       where.OR = [
         { firstName: { contains: search } },

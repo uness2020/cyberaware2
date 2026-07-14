@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
           phone: record.phone || undefined,
           jobTitle: record.jobtitle || undefined,
           department: record.department || undefined,
+          tenantId: user.tenantId,
         });
 
         results.success++;

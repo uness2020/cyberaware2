@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
       managerId = user.id;
     }
 
-    const result = await teamService.list({ page, pageSize, search, managerId });
+    const result = await teamService.list({ page, pageSize, search, managerId, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
       description,
       department,
       managerId,
+      tenantId: user.tenantId,
     });
 
     return NextResponse.json({ success: true, data: team }, { status: 201 });

@@ -24,6 +24,7 @@ interface LoginResult {
     firstName: string;
     lastName: string;
     role: string;
+    tenantId: string;
   };
   accessToken: string;
   refreshToken: string;
@@ -93,6 +94,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role.name,
+      tenantId: user.tenantId,
     };
 
     const accessToken = await generateAccessToken(payload);
@@ -138,6 +140,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role.name,
+        tenantId: user.tenantId,
       },
       accessToken,
       refreshToken,
@@ -172,6 +175,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role.name,
+      tenantId: user.tenantId,
     };
 
     const newAccessToken = await generateAccessToken(newPayload);
@@ -218,6 +222,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role.name,
+      tenantId: user.tenantId,
     });
 
     const expiresAt = new Date();

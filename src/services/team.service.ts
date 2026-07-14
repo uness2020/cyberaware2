@@ -14,12 +14,14 @@ export class TeamService {
     department?: string;
     managerId: string;
     createdBy?: string;
+    tenantId: string;
   }) {
     const team = await teamRepository.create({
       name: data.name,
       description: data.description,
       department: data.department,
       manager: { connect: { id: data.managerId } },
+      tenant: { connect: { id: data.tenantId } },
     });
 
     if (data.createdBy) {
@@ -83,6 +85,7 @@ export class TeamService {
     pageSize?: number;
     search?: string;
     managerId?: string;
+    tenantId: string;
   }) {
     return teamRepository.findMany(params);
   }

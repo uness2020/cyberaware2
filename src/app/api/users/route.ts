@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status") || undefined;
     const roleId = searchParams.get("roleId") || undefined;
 
-    const result = await userService.list({ page, pageSize, search, status, roleId });
+    const result = await userService.list({ page, pageSize, search, status, roleId, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       phone,
       jobTitle,
       department,
+      tenantId: user.tenantId,
     });
 
     return NextResponse.json({ success: true, data: newUser }, { status: 201 });

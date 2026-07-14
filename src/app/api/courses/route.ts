@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status") || undefined;
     const categoryId = searchParams.get("categoryId") || undefined;
 
-    const result = await courseService.list({ page, pageSize, search, status, categoryId });
+    const result = await courseService.list({ page, pageSize, search, status, categoryId, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const course = await courseService.create(validation.data);
+    const course = await courseService.create({ ...validation.data, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: course }, { status: 201 });
   } catch (error) {

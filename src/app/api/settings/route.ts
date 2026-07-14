@@ -10,10 +10,17 @@ export async function GET() {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    let settings = await prisma.companySettings.findFirst();
+    let settings = await prisma.companySettings.findFirst({ where: { tenantId: user.tenantId } });
     if (!settings) {
       settings = await prisma.companySettings.create({
-        data: {},
+        data: {
+          companyName: "CyberAware",
+          primaryColor: "#4F46E5",
+          timezone: "UTC",
+          language: "en",
+          sessionDuration: 30,
+          tenant: { connect: { id: user.tenantId } },
+        },
       });
     }
 
@@ -38,10 +45,17 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
 
-    let settings = await prisma.companySettings.findFirst();
+    let settings = await prisma.companySettings.findFirst({ where: { tenantId: user.tenantId } });
     if (!settings) {
       settings = await prisma.companySettings.create({
-        data: {},
+        data: {
+          companyName: "CyberAware",
+          primaryColor: "#4F46E5",
+          timezone: "UTC",
+          language: "en",
+          sessionDuration: 30,
+          tenant: { connect: { id: user.tenantId } },
+        },
       });
     }
 

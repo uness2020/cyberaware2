@@ -25,11 +25,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await authService.forgotPassword(email);
+    const { resetToken } = await authService.forgotPassword(email);
+
+    if (resetToken) {
+      try {
+        const baseUrl = request.nextUrl.origin;
+        const { emailService } = await import("@/services/email.service");
+        await emailService.sendPasswordResetEmail(email, resetToken, baseUrl);
+      } catch (emailError) {
+        console.warn("Failed to send password reset email:", emailError);
+      }
+    }
 
     return NextResponse.json({
       success: true,
       message: "If an account exists with this email, you will receive a password reset link.",
+      resetToken,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to process request";

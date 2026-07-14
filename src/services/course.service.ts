@@ -1,5 +1,6 @@
 import { courseRepository } from "@/repositories/course.repository";
 import { enrollmentRepository } from "@/repositories/enrollment.repository";
+import { userRepository } from "@/repositories/user.repository";
 
 export class CourseService {
   async getById(id: string) {
@@ -22,6 +23,7 @@ export class CourseService {
     estimatedMinutes?: number;
     deadlineDays?: number | null;
     categoryId?: string | null;
+    tenantId: string;
   }) {
     return courseRepository.create({
       title: data.title,
@@ -39,6 +41,7 @@ export class CourseService {
       category: data.categoryId
         ? { connect: { id: data.categoryId } }
         : undefined,
+      tenant: { connect: { id: data.tenantId } },
     });
   }
 
@@ -84,6 +87,7 @@ export class CourseService {
     status?: string;
     categoryId?: string;
     required?: boolean;
+    tenantId: string;
   }) {
     return courseRepository.findMany(params);
   }
@@ -91,7 +95,17 @@ export class CourseService {
   async enroll(userId: string, courseId: string) {
     const course = await courseRepository.findById(courseId);
     if (!course) throw new Error("Course not found");
-    return enrollmentRepository.findOrCreate(userId, courseId);
+    const enrollment = await enrollmentRepository.findOrCreate(userId, courseId);
+
+    const fullUser = await userRepository.findById(userId);
+    if (fullUser) {
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      import("@/services/email.service").then(({ emailService }) =>
+        emailService.sendEnrollmentEmail(fullUser.email, course.title, `${baseUrl}/dashboard/courses/${courseId}`).catch(() => {})
+      );
+    }
+
+    return enrollment;
   }
 
   async updateProgress(userId: string, courseId: string, progress: number) {

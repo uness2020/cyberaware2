@@ -17,11 +17,11 @@ export async function GET() {
 
     const userWhere =
       isManager && !isAdmin
-        ? { teamMemberships: { some: { team: { managerId: user.id } } } }
-        : {};
+        ? { tenantId: user.tenantId, teamMemberships: { some: { team: { managerId: user.id } } } }
+        : { tenantId: user.tenantId };
 
     const teamWhere =
-      isManager && !isAdmin ? { managerId: user.id } : {};
+      isManager && !isAdmin ? { managerId: user.id, tenantId: user.tenantId } : { tenantId: user.tenantId };
 
     const [totalUsers, totalTeams, activeUsers, totalCourses, totalQuizzes, recentActivities] =
       await Promise.all([
@@ -31,7 +31,7 @@ export async function GET() {
           where: { ...userWhere, status: "ACTIVE" },
         }),
         prisma.course.count({
-          where: isAdmin || isManager ? {} : { status: "PUBLISHED" },
+          where: isAdmin || isManager ? { tenantId: user.tenantId } : { tenantId: user.tenantId, status: "PUBLISHED" },
         }),
         prisma.quiz.count({
           where: isAdmin || isManager ? {} : { status: "PUBLISHED" },
