@@ -15,6 +15,7 @@ export class CourseService {
     content?: string;
     contentType?: string;
     status?: string;
+    difficulty?: string;
     required?: boolean;
     sortOrder?: number;
     thumbnailUrl?: string;
@@ -31,6 +32,7 @@ export class CourseService {
       content: data.content,
       contentType: data.contentType ?? "ARTICLE",
       status: data.status ?? "DRAFT",
+      difficulty: data.difficulty ?? "BEGINNER",
       required: data.required ?? false,
       sortOrder: data.sortOrder ?? 0,
       thumbnailUrl: data.thumbnailUrl,
@@ -58,6 +60,7 @@ export class CourseService {
     if (data.content !== undefined) updateData.content = data.content;
     if (data.contentType) updateData.contentType = data.contentType;
     if (data.status) updateData.status = data.status;
+    if (data.difficulty) updateData.difficulty = data.difficulty;
     if (data.required !== undefined) updateData.required = data.required;
     if (data.sortOrder !== undefined) updateData.sortOrder = data.sortOrder;
     if (data.thumbnailUrl !== undefined) updateData.thumbnailUrl = data.thumbnailUrl;
@@ -87,6 +90,7 @@ export class CourseService {
     status?: string;
     categoryId?: string;
     required?: boolean;
+    difficulty?: string;
     tenantId: string;
   }) {
     return courseRepository.findMany(params);

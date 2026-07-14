@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
 
 interface MyCourse {
   id: string;
@@ -22,6 +23,7 @@ interface MyCourse {
     title: string;
     description: string | null;
     contentType: string;
+    difficulty: string;
     estimatedMinutes: number;
     category: { id: string; name: string; color: string } | null;
     _count: { quizzes: number };
@@ -94,11 +96,16 @@ export default function MyCoursesPage() {
                       <CardTitle className="text-lg">{enrollment.course.title}</CardTitle>
                       <CardDescription>{enrollment.course.description}</CardDescription>
                     </div>
-                    {enrollment.course.category && (
-                      <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
-                        {enrollment.course.category.name}
+                    <div className="flex items-center gap-2">
+                      {enrollment.course.category && (
+                        <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
+                          {enrollment.course.category.name}
+                        </Badge>
+                      )}
+                      <Badge className={getDifficultyColor(enrollment.course.difficulty)}>
+                        {getDifficultyLabel(enrollment.course.difficulty)}
                       </Badge>
-                    )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -146,11 +153,16 @@ export default function MyCoursesPage() {
                       </CardTitle>
                       <CardDescription>{enrollment.course.description}</CardDescription>
                     </div>
-                    {enrollment.course.category && (
-                      <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
-                        {enrollment.course.category.name}
+                    <div className="flex items-center gap-2">
+                      {enrollment.course.category && (
+                        <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
+                          {enrollment.course.category.name}
+                        </Badge>
+                      )}
+                      <Badge className={getDifficultyColor(enrollment.course.difficulty)}>
+                        {getDifficultyLabel(enrollment.course.difficulty)}
                       </Badge>
-                    )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>

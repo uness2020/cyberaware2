@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status") || undefined;
     const categoryId = searchParams.get("categoryId") || undefined;
 
-    const result = await courseService.list({ page, pageSize, search, status, categoryId, tenantId: user.tenantId });
+    const isAdminOrManager = user.role.name === "ADMIN" || user.role.name === "MANAGER";
+    const difficulty = isAdminOrManager ? undefined : user.trainingLevel || "BEGINNER";
+
+    const result = await courseService.list({ page, pageSize, search, status, categoryId, difficulty, tenantId: user.tenantId });
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {

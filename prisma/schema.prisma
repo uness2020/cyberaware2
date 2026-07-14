@@ -233,6 +233,7 @@ model Course {
   content       String?
   contentType   String   @default("ARTICLE")
   status        String   @default("DRAFT")
+  difficulty    String   @default("BEGINNER")
   required      Boolean  @default(false)
   sortOrder     Int      @default(0)
   thumbnailUrl  String?

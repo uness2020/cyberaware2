@@ -46,9 +46,10 @@ export class CourseRepository {
     status?: string;
     categoryId?: string;
     required?: boolean;
+    difficulty?: string;
     tenantId: string;
   }) {
-    const { page = 1, pageSize = 10, search, status, categoryId, required, tenantId } = params;
+    const { page = 1, pageSize = 10, search, status, categoryId, required, difficulty, tenantId } = params;
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.CourseWhereInput = { tenantId };
@@ -61,6 +62,13 @@ export class CourseRepository {
     if (status) where.status = status;
     if (categoryId) where.categoryId = categoryId;
     if (required !== undefined) where.required = required;
+    if (difficulty) {
+      const levels = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
+      const maxIndex = levels.indexOf(difficulty);
+      if (maxIndex >= 0) {
+        where.difficulty = { in: levels.slice(0, maxIndex + 1) };
+      }
+    }
 
     const [items, total] = await Promise.all([
       prisma.course.findMany({

@@ -103,6 +103,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     lastName: user.lastName,
     avatarUrl: user.avatarUrl,
     tenantId: user.tenantId,
+    trainingLevel: user.trainingLevel,
     role: user.role,
   };
 }

@@ -51,12 +51,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
 
 const courseSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
   content: z.string().optional(),
   contentType: z.string().optional(),
+  difficulty: z.string().optional(),
   videoUrl: z.string().optional().nullable(),
   pdfUrl: z.string().optional().nullable(),
   categoryId: z.string().optional(),
@@ -73,6 +75,7 @@ interface Course {
   title: string;
   description: string | null;
   contentType: string;
+  difficulty: string;
   videoUrl: string | null;
   pdfUrl: string | null;
   status: string;
@@ -246,6 +249,7 @@ export default function CoursesPage() {
       description: course.description || "",
       content: "",
       contentType: course.contentType,
+      difficulty: course.difficulty,
       videoUrl: course.videoUrl || "",
       pdfUrl: course.pdfUrl || "",
       categoryId: course.category?.id || "",
@@ -321,6 +325,7 @@ export default function CoursesPage() {
                 <TableRow>
                   <TableHead>Course</TableHead>
                   <TableHead>Category</TableHead>
+                  <TableHead>Difficulty</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Required</TableHead>
                   <TableHead>Time</TableHead>
@@ -347,6 +352,11 @@ export default function CoursesPage() {
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={getDifficultyColor(course.difficulty)}>
+                        {getDifficultyLabel(course.difficulty)}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge className={statusColors[course.status] || ""}>
@@ -477,6 +487,17 @@ export default function CoursesPage() {
               </div>
             </div>
             <div className="space-y-2">
+              <Label>Difficulty Level</Label>
+              <Select defaultValue="BEGINNER" onValueChange={(v) => { if (v) setValue("difficulty", v); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BEGINNER">Beginner</SelectItem>
+                  <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
+                  <SelectItem value="ADVANCED">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label>Video URL (for Video courses)</Label>
               <Input {...register("videoUrl")} placeholder="https://www.youtube.com/embed/..." />
             </div>
@@ -560,6 +581,17 @@ export default function CoursesPage() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Difficulty Level</Label>
+              <Select value={watchEdit("difficulty") || "BEGINNER"} onValueChange={(v) => { if (v) setValueEdit("difficulty", v); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BEGINNER">Beginner</SelectItem>
+                  <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
+                  <SelectItem value="ADVANCED">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Video URL (for Video courses)</Label>

@@ -16,6 +16,7 @@ export interface AuthUser {
   lastName: string;
   avatarUrl: string | null;
   tenantId: string;
+  trainingLevel: string;
   role: {
     id: string;
     name: string;

@@ -113,6 +113,7 @@ export const createCourseSchema = z.object({
   content: z.string().optional(),
   contentType: z.enum(["ARTICLE", "VIDEO", "PDF", "INTERACTIVE"]).optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional(),
   required: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
   thumbnailUrl: z.string().optional(),

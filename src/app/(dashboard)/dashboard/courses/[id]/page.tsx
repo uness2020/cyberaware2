@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { toast } from "sonner";
+import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
 import Link from "next/link";
 
 interface CourseDetail {
@@ -20,6 +21,7 @@ interface CourseDetail {
   description: string | null;
   content: string | null;
   contentType: string;
+  difficulty: string;
   status: string;
   required: boolean;
   sortOrder: number;
@@ -167,6 +169,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
               <CardTitle className="text-2xl">{course.title}</CardTitle>
               <div className="flex items-center gap-2">
                 <Badge className={statusColors[course.status] || ""}>{course.status}</Badge>
+                <Badge className={getDifficultyColor(course.difficulty)}>
+                  {getDifficultyLabel(course.difficulty)}
+                </Badge>
                 {course.category && (
                   <Badge variant="outline" style={{ borderColor: course.category.color }}>
                     {course.category.name}
