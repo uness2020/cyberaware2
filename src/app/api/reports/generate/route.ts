@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { requireAnyPermission } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma";
+import { reportService } from "@/services/report.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,38 +13,43 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { type, format } = body;
 
-    if (format === "CSV") {
-      let csvContent = "";
+    let data: Record<string, unknown>[] = [];
+    let title = "";
 
-      if (type === "user-progress") {
-        const users = await prisma.user.findMany({
-          where: { tenantId: user.tenantId },
-          include: {
-            courseEnrollments: { include: { course: { select: { title: true } } } },
-            role: { select: { name: true } },
-          },
-        });
-        csvContent = "Name,Email,Role,Department,Courses Enrolled,Courses Completed,Avg Progress\n";
-        for (const u of users) {
-          const completed = u.courseEnrollments.filter((e) => e.status === "COMPLETED").length;
-          const avgProgress = u.courseEnrollments.length > 0 ? Math.round(u.courseEnrollments.reduce((s, e) => s + e.progress, 0) / u.courseEnrollments.length) : 0;
-          csvContent += `"${u.firstName} ${u.lastName}","${u.email}","${u.role.name}","${u.department || ""}",${u.courseEnrollments.length},${completed},${avgProgress}%\n`;
-        }
-      } else if (type === "course-analytics") {
-        const courses = await prisma.course.findMany({
-          where: { tenantId: user.tenantId },
-          include: { _count: { select: { enrollments: true, quizzes: true } } },
-        });
-        csvContent = "Course,Status,Difficulty,Enrollments,Quizzes\n";
-        for (const c of courses) {
-          csvContent += `"${c.title}","${c.status}","${c.difficulty}",${c._count.enrollments},${c._count.quizzes}\n`;
-        }
-      } else {
-        csvContent = "Report Type,Generated At\n";
-        csvContent += `"${type}","${new Date().toISOString()}"\n`;
+    switch (type) {
+      case "user-progress":
+        data = await reportService.generateUserProgress(user.tenantId);
+        title = "User Progress Report";
+        break;
+      case "team-performance":
+        data = await reportService.generateTeamPerformance(user.tenantId);
+        title = "Team Performance Report";
+        break;
+      case "course-analytics":
+        data = await reportService.generateCourseAnalytics(user.tenantId);
+        title = "Course Analytics Report";
+        break;
+      case "compliance":
+        data = await reportService.generateCompliance(user.tenantId);
+        title = "Compliance Report";
+        break;
+      case "security-overview": {
+        const overview = await reportService.generateSecurityOverview(user.tenantId);
+        data = [overview];
+        title = "Security Overview Report";
+        break;
       }
+      case "department-summary":
+        data = await reportService.generateDepartmentSummary(user.tenantId);
+        title = "Department Summary Report";
+        break;
+      default:
+        return NextResponse.json({ success: false, error: `Unknown report type: ${type}` }, { status: 400 });
+    }
 
-      return new NextResponse(csvContent, {
+    if (format === "CSV") {
+      const csv = reportService.toCSV(data);
+      return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv",
           "Content-Disposition": `attachment; filename="${type}-report.csv"`,
@@ -52,7 +57,17 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: true, data: { message: `${format} report generation not yet implemented. Use CSV export.` } });
+    if (format === "PDF") {
+      const html = reportService.toHTMLTable(data, title);
+      return new NextResponse(html, {
+        headers: {
+          "Content-Type": "text/html",
+          "Content-Disposition": `inline; filename="${type}-report.html"`,
+        },
+      });
+    }
+
+    return NextResponse.json({ success: false, error: "Unsupported format" }, { status: 400 });
   } catch (error) {
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Failed" }, { status: 500 });
   }

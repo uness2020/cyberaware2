@@ -6,6 +6,7 @@ import { Providers } from "@/components/providers";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopNav } from "@/components/layout/top-nav";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AIBubble } from "@/components/ai/ai-bubble";
 import type { AuthUser } from "@/types";
 
 function DashboardSkeleton() {
@@ -94,6 +95,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         <TopNav user={user} onMobileToggle={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
         <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
+      <AIBubble />
     </div>
   );
 }

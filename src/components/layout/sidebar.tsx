@@ -16,7 +16,6 @@ import {
   ChevronRight,
   GraduationCap,
   ClipboardCheck,
-  Bot,
   Trophy,
   Route,
   BarChart3,
@@ -83,12 +82,6 @@ const navItems: NavItem[] = [
     roles: ["USER"],
   },
   {
-    title: "AI Assistant",
-    href: "/dashboard/ai-assistant",
-    icon: Bot,
-    roles: ["USER", "MANAGER", "ADMIN"],
-  },
-  {
     title: "Leaderboard",
     href: "/dashboard/leaderboard",
     icon: Trophy,
@@ -117,6 +110,12 @@ const navItems: NavItem[] = [
     href: "/dashboard/reports",
     icon: FileText,
     roles: ["MANAGER", "ADMIN"],
+  },
+  {
+    title: "Versions",
+    href: "/dashboard/course-versions",
+    icon: History,
+    roles: ["ADMIN"],
   },
   {
     title: "Audit Log",

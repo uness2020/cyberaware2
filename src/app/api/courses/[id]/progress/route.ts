@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { courseService } from "@/services/course.service";
+import { certificateService } from "@/services/certificate.service";
 
 export async function PUT(
   request: NextRequest,
@@ -23,6 +24,14 @@ export async function PUT(
     }
 
     const enrollment = await courseService.updateProgress(user.id, id, body.progress);
+
+    if (body.progress >= 100) {
+      try {
+        await certificateService.generateForCompletion(user.id, id);
+      } catch {
+        // non-blocking
+      }
+    }
 
     return NextResponse.json({ success: true, data: enrollment });
   } catch (error) {

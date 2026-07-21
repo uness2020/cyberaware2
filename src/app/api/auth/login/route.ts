@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authService } from "@/services/auth.service";
 import { cookies } from "next/headers";
 import { checkRateLimit, getRateLimitHeaders, resetRateLimit } from "@/lib/rate-limit";
+import { securityService } from "@/services/security.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,6 +42,12 @@ export async function POST(request: NextRequest) {
     );
 
     resetRateLimit(rateLimitKey);
+
+    try {
+      await securityService.logLogin({ userId: result.user.id, ipAddress, userAgent, success: true });
+    } catch {
+      // non-blocking
+    }
 
     const cookieStore = await cookies();
     const accessMaxAge = 60 * 15;

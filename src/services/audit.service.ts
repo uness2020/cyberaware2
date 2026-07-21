@@ -6,6 +6,8 @@ export class AuditService {
       data: {
         userId: data.userId,
         action: data.action,
+        entityType: data.entityType,
+        entityId: data.entityId,
         details: data.details || (data.metadata ? JSON.stringify(data.metadata) : null),
         ipAddress: data.ipAddress,
       },

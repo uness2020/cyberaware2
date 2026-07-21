@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NotificationDropdown } from "@/components/notifications/notification-dropdown";
+import { GlobalSearch } from "@/components/layout/global-search";
 import type { AuthUser } from "@/types";
 
 interface TopNavProps {
@@ -71,6 +72,7 @@ export function TopNav({ user, onMobileToggle }: TopNavProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        <GlobalSearch />
         <NotificationDropdown />
 
         <DropdownMenu>
