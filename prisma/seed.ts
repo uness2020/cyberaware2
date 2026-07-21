@@ -99,7 +99,7 @@ async function main() {
     }));
 
   const userPermissions = allPermissions
-    .filter((p) => p.name.endsWith(":read") || p.name === "courses:write" || p.name === "quizzes:write")
+    .filter((p) => p.name.endsWith(":read"))
     .map((p) => ({
       roleId: userRole.id,
       permissionId: p.id,

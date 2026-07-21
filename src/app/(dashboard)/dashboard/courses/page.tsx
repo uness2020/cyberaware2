@@ -112,6 +112,7 @@ const statusColors: Record<string, string> = {
 
 export default function CoursesPage() {
   const queryClient = useQueryClient();
+  const [userRole, setUserRole] = useState<string>("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -120,6 +121,12 @@ export default function CoursesPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+
+  useState(() => {
+    fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
+  });
+
+  const canWrite = userRole === "ADMIN" || userRole === "MANAGER";
 
   const { data: courses, isLoading } = useQuery<PaginatedCourses>({
     queryKey: ["courses", search, page, statusFilter, categoryFilter],
@@ -271,10 +278,12 @@ export default function CoursesPage() {
             Manage training courses and learning content
           </p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Course
-        </Button>
+        {canWrite && (
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Course
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -385,17 +394,21 @@ export default function CoursesPage() {
                             <Eye className="mr-2 h-4 w-4" />
                             View
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openEdit(course)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => { setSelectedCourse(course); setIsDeleteOpen(true); }}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
+                          {canWrite && (
+                            <>
+                              <DropdownMenuItem onClick={() => openEdit(course)}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => { setSelectedCourse(course); setIsDeleteOpen(true); }}
+                                className="text-destructive"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -411,7 +424,7 @@ export default function CoursesPage() {
                           ? "Try adjusting your filters"
                           : "Create your first course to get started"}
                       </p>
-                      {!search && statusFilter === "ALL" && categoryFilter === "ALL" && (
+                      {!search && statusFilter === "ALL" && categoryFilter === "ALL" && canWrite && (
                         <Button className="mt-4" onClick={() => setIsCreateOpen(true)}>
                           <Plus className="mr-2 h-4 w-4" />
                           Add Course

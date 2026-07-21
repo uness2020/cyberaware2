@@ -100,6 +100,7 @@ const statusColors: Record<string, string> = {
 
 export default function QuizzesPage() {
   const queryClient = useQueryClient();
+  const [userRole, setUserRole] = useState<string>("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -107,6 +108,12 @@ export default function QuizzesPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
+
+  useState(() => {
+    fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
+  });
+
+  const canWrite = userRole === "ADMIN" || userRole === "MANAGER";
 
   const { data: quizzes, isLoading } = useQuery<PaginatedQuizzes>({
     queryKey: ["quizzes", search, page, statusFilter],
@@ -229,10 +236,12 @@ export default function QuizzesPage() {
           <h2 className="text-2xl font-bold tracking-tight">Quizzes</h2>
           <p className="text-muted-foreground">Manage quizzes and assessments</p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Quiz
-        </Button>
+        {canWrite && (
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Quiz
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -316,17 +325,21 @@ export default function QuizzesPage() {
                             <Eye className="mr-2 h-4 w-4" />
                             View
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openEdit(quiz)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => { setSelectedQuiz(quiz); setIsDeleteOpen(true); }}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
+                          {canWrite && (
+                            <>
+                              <DropdownMenuItem onClick={() => openEdit(quiz)}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => { setSelectedQuiz(quiz); setIsDeleteOpen(true); }}
+                                className="text-destructive"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -342,7 +355,7 @@ export default function QuizzesPage() {
                           ? "Try adjusting your filters"
                           : "Create your first quiz to get started"}
                       </p>
-                      {!search && statusFilter === "ALL" && (
+                      {!search && statusFilter === "ALL" && canWrite && (
                         <Button className="mt-4" onClick={() => setIsCreateOpen(true)}>
                           <Plus className="mr-2 h-4 w-4" />
                           Add Quiz
