@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PasswordStrengthMeter } from "@/components/ui/password-strength";
 import { toast } from "sonner";
 
 const resetPasswordSchema = z.object({
@@ -35,10 +36,13 @@ export default function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
   });
+
+  const watchPassword = watch("password", "");
 
   async function onSubmit(data: ResetPasswordFormData) {
     if (!token) {
@@ -142,6 +146,7 @@ export default function ResetPasswordPage() {
                   {errors.password && (
                     <p className="text-sm text-destructive">{errors.password.message}</p>
                   )}
+                  <PasswordStrengthMeter password={watchPassword} />
                 </div>
 
                 <div className="space-y-2">

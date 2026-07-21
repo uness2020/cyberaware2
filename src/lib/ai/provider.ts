@@ -251,5 +251,62 @@ export function getAIProvider(): AIProvider {
 }
 
 export function getAIProviderByName(name: string): AIProvider {
-  return new LocalAIProvider();
+  switch (name.toLowerCase()) {
+    case "openai":
+      return new OpenAIProvider();
+    default:
+      return new LocalAIProvider();
+  }
+}
+
+class OpenAIProvider implements AIProvider {
+  private readonly apiKey: string;
+  private readonly model: string;
+
+  constructor() {
+    this.apiKey = process.env.OPENAI_API_KEY || "";
+    this.model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+  }
+
+  async chat(messages: AIMessage[], options?: { temperature?: number; maxTokens?: number }): Promise<AIResponse> {
+    if (!this.apiKey) {
+      throw new Error("OpenAI API key not configured. Set OPENAI_API_KEY environment variable.");
+    }
+
+    const systemMessage: AIMessage = {
+      role: "system",
+      content: "You are CyberAware AI, a cybersecurity awareness assistant. You help users understand cybersecurity concepts, explain phishing threats, password security, data protection, network security, and compliance frameworks. Keep responses focused and actionable.",
+    };
+
+    const body = {
+      model: this.model,
+      messages: [systemMessage, ...messages],
+      temperature: options?.temperature ?? 0.7,
+      max_tokens: options?.maxTokens ?? 1024,
+    };
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`OpenAI API error: ${response.status} ${error}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content || "I couldn't generate a response. Please try again.";
+    const tokensUsed = data.usage?.total_tokens || 0;
+
+    return { content, tokensUsed, model: this.model };
+  }
+
+  getName(): string {
+    return `OpenAI (${this.model})`;
+  }
 }

@@ -52,6 +52,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 
 const courseSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -459,7 +460,7 @@ export default function CoursesPage() {
             </div>
             <div className="space-y-2">
               <Label>Content</Label>
-              <textarea className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" {...register("content")} placeholder="Course content (supports HTML)" />
+              <RichTextEditor value={watch("content") || ""} onChange={(val) => setValue("content", val)} placeholder="Write your course content here..." />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -554,7 +555,7 @@ export default function CoursesPage() {
             </div>
             <div className="space-y-2">
               <Label>Content</Label>
-              <textarea className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" {...registerEdit("content")} />
+              <RichTextEditor value={watchEdit("content") || ""} onChange={(val) => setValueEdit("content", val)} placeholder="Edit course content..." />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">

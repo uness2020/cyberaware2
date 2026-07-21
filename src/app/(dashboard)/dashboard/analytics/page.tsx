@@ -4,6 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, BookOpen, ClipboardCheck, TrendingUp, BarChart3, Building2, AlertTriangle } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend,
+  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
+  AreaChart, Area,
+} from "recharts";
 
 interface AdminStats {
   overview: {
@@ -42,6 +48,13 @@ function StatCard({ title, value, icon: Icon, description, color }: { title: str
   );
 }
 
+const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444", "#EC4899", "#06B6D4"];
+
+const tooltipStyle = {
+  contentStyle: { backgroundColor: "#1a1a1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "#d4d4d8", fontSize: "12px" },
+  cursor: { fill: "rgba(255,255,255,0.04)" },
+};
+
 export default function AnalyticsPage() {
   const userRole = typeof window !== "undefined" ? localStorage.getItem("userRole") : null;
 
@@ -73,7 +86,7 @@ export default function AnalyticsPage() {
     <div className="space-y-6 p-6">
       <div>
         <h1 className="text-2xl font-bold text-zinc-100">Analytics Dashboard</h1>
-        <p className="text-zinc-400 text-sm">{isManager ? "Monitor your team's progress" : "Platform usage and performance overview"}</p>
+        <p className="text-zinc-400 text-sm">{isManager ? "Monitor your team&apos;s progress" : "Platform usage and performance overview"}</p>
       </div>
 
       {adminData && (
@@ -88,35 +101,89 @@ export default function AnalyticsPage() {
           <div className="grid gap-6 md:grid-cols-2">
             <Card className="bg-[#141414] border-white/[0.06]">
               <CardHeader><CardTitle className="text-zinc-100 flex items-center gap-2"><BarChart3 className="h-5 w-5" />Department Performance</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                {adminData.departmentStats.map((d) => (
-                  <div key={d.department} className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                    <div className="flex justify-between mb-1"><span className="text-sm text-zinc-200">{d.department}</span><span className="text-sm text-zinc-400">{d.total} enrollments</span></div>
-                    <div className="w-full bg-white/[0.04] rounded-full h-2">
-                      <div className="h-2 rounded-full bg-blue-500" style={{ width: `${Math.min(d.avgProgress, 100)}%` }} />
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-1">{d.completed} completed, {d.avgProgress}% avg progress</p>
-                  </div>
-                ))}
-                {adminData.departmentStats.length === 0 && <p className="text-zinc-500 text-sm">No department data yet.</p>}
+              <CardContent>
+                {adminData.departmentStats.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={adminData.departmentStats}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                      <XAxis dataKey="department" stroke="#71717a" fontSize={12} />
+                      <YAxis stroke="#71717a" fontSize={12} />
+                      <Tooltip {...tooltipStyle} />
+                      <Legend wrapperStyle={{ color: "#a1a1aa", fontSize: "12px" }} />
+                      <Bar dataKey="total" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Enrollments" />
+                      <Bar dataKey="completed" fill="#10B981" radius={[4, 4, 0, 0]} name="Completed" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-zinc-500 text-sm text-center py-8">No department data yet.</p>}
               </CardContent>
             </Card>
 
             <Card className="bg-[#141414] border-white/[0.06]">
               <CardHeader><CardTitle className="text-zinc-100 flex items-center gap-2"><Building2 className="h-5 w-5" />Category Breakdown</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                {adminData.categoryStats.map((c) => (
-                  <div key={c.category} className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color || "#666" }} />
-                        <span className="text-sm text-zinc-200">{c.category}</span>
-                      </div>
-                      <span className="text-sm text-zinc-400">{c.courseCount} courses</span>
-                    </div>
-                    <p className="text-xs text-zinc-500">{c.totalEnrollments} enrollments, {c.completedEnrollments} completed</p>
-                  </div>
-                ))}
+              <CardContent>
+                {adminData.categoryStats.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={adminData.categoryStats}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        paddingAngle={3}
+                        dataKey="totalEnrollments"
+                        nameKey="category"
+                      >
+                        {adminData.categoryStats.map((entry, index) => (
+                          <Cell key={entry.category} fill={entry.color || CHART_COLORS[index % CHART_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip {...tooltipStyle} />
+                      <Legend wrapperStyle={{ color: "#a1a1aa", fontSize: "12px" }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-zinc-500 text-sm text-center py-8">No category data yet.</p>}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card className="bg-[#141414] border-white/[0.06]">
+              <CardHeader><CardTitle className="text-zinc-100">Category Completion Rates</CardTitle></CardHeader>
+              <CardContent>
+                {adminData.categoryStats.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <RadarChart data={adminData.categoryStats.map((c) => ({ category: c.category, completion: c.totalEnrollments > 0 ? Math.round((c.completedEnrollments / c.totalEnrollments) * 100) : 0, avgProgress: c.avgProgress }))}>
+                      <PolarGrid stroke="rgba(255,255,255,0.06)" />
+                      <PolarAngleAxis dataKey="category" stroke="#71717a" fontSize={11} />
+                      <PolarRadiusAxis stroke="#71717a" fontSize={10} domain={[0, 100]} />
+                      <Radar name="Completion %" dataKey="completion" stroke="#10B981" fill="#10B981" fillOpacity={0.2} />
+                      <Radar name="Avg Progress" dataKey="avgProgress" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.1} />
+                      <Legend wrapperStyle={{ color: "#a1a1aa", fontSize: "12px" }} />
+                      <Tooltip {...tooltipStyle} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-zinc-500 text-sm text-center py-8">No data.</p>}
+              </CardContent>
+            </Card>
+
+            <Card className="bg-[#141414] border-white/[0.06]">
+              <CardHeader><CardTitle className="text-zinc-100">Enrollment Trends</CardTitle></CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={[
+                    { name: "Total", enrollments: adminData.overview.totalEnrollments, completed: adminData.overview.completedEnrollments },
+                    { name: "Recent (30d)", enrollments: adminData.overview.recentEnrollments, completed: 0 },
+                    { name: "This Week", enrollments: adminData.overview.weeklyEnrollments, completed: 0 },
+                  ]}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis dataKey="name" stroke="#71717a" fontSize={12} />
+                    <YAxis stroke="#71717a" fontSize={12} />
+                    <Tooltip {...tooltipStyle} />
+                    <Area type="monotone" dataKey="enrollments" stroke="#8B5CF6" fill="#8B5CF6" fillOpacity={0.1} name="Enrollments" />
+                    <Area type="monotone" dataKey="completed" stroke="#10B981" fill="#10B981" fillOpacity={0.1} name="Completed" />
+                  </AreaChart>
+                </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
@@ -131,10 +198,28 @@ export default function AnalyticsPage() {
             <StatCard title="At Risk" value={managerData.atRiskMembers.length} icon={AlertTriangle} description="Members needing attention" color="bg-red-500/10 text-red-400" />
           </div>
 
-          <Card className="bg-[#141414] border-white/[0.06]">
-            <CardHeader><CardTitle className="text-zinc-100">Team Members</CardTitle></CardHeader>
-            <CardContent>
-              <div className="space-y-2">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card className="bg-[#141414] border-white/[0.06]">
+              <CardHeader><CardTitle className="text-zinc-100">Team Performance</CardTitle></CardHeader>
+              <CardContent>
+                {managerData.memberStats.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={350}>
+                    <BarChart data={managerData.memberStats.map((m) => ({ name: `${m.firstName} ${m.lastName}`, progress: m.avgProgress, enrolled: m.enrolled, completed: m.completed }))}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                      <XAxis dataKey="name" stroke="#71717a" fontSize={11} />
+                      <YAxis stroke="#71717a" fontSize={12} />
+                      <Tooltip {...tooltipStyle} />
+                      <Legend wrapperStyle={{ color: "#a1a1aa", fontSize: "12px" }} />
+                      <Bar dataKey="progress" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Avg Progress %" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <p className="text-zinc-500 text-sm text-center py-8">No team data.</p>}
+              </CardContent>
+            </Card>
+
+            <Card className="bg-[#141414] border-white/[0.06]">
+              <CardHeader><CardTitle className="text-zinc-100">Team Members</CardTitle></CardHeader>
+              <CardContent className="space-y-2 max-h-[350px] overflow-y-auto">
                 {managerData.memberStats.map((m) => (
                   <div key={m.id} className="flex items-center gap-4 p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                     <div className="w-10 h-10 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-300 text-sm">{m.firstName[0]}{m.lastName[0]}</div>
@@ -149,9 +234,9 @@ export default function AnalyticsPage() {
                     {m.atRisk && <Badge className="bg-red-500/10 text-red-400 border border-red-500/20 text-xs">At Risk</Badge>}
                   </div>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </>
       )}
     </div>
