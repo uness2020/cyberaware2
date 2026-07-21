@@ -16,6 +16,15 @@ import {
   ChevronRight,
   GraduationCap,
   ClipboardCheck,
+  Bot,
+  Trophy,
+  Route,
+  BarChart3,
+  Award,
+  Search,
+  History,
+  Lock,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -62,12 +71,6 @@ const navItems: NavItem[] = [
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Categories",
-    href: "/dashboard/categories",
-    icon: FolderOpen,
-    roles: ["MANAGER", "ADMIN"],
-  },
-  {
     title: "My Courses",
     href: "/dashboard/my-courses",
     icon: GraduationCap,
@@ -78,6 +81,60 @@ const navItems: NavItem[] = [
     href: "/dashboard/my-quizzes",
     icon: ClipboardCheck,
     roles: ["USER"],
+  },
+  {
+    title: "AI Assistant",
+    href: "/dashboard/ai-assistant",
+    icon: Bot,
+    roles: ["USER", "MANAGER", "ADMIN"],
+  },
+  {
+    title: "Leaderboard",
+    href: "/dashboard/leaderboard",
+    icon: Trophy,
+    roles: ["USER", "MANAGER", "ADMIN"],
+  },
+  {
+    title: "Learning Paths",
+    href: "/dashboard/learning-paths",
+    icon: Route,
+    roles: ["USER", "MANAGER", "ADMIN"],
+  },
+  {
+    title: "Certificates",
+    href: "/dashboard/certificates",
+    icon: Award,
+    roles: ["USER", "MANAGER", "ADMIN"],
+  },
+  {
+    title: "Analytics",
+    href: "/dashboard/analytics",
+    icon: BarChart3,
+    roles: ["MANAGER", "ADMIN"],
+  },
+  {
+    title: "Reports",
+    href: "/dashboard/reports",
+    icon: FileText,
+    roles: ["MANAGER", "ADMIN"],
+  },
+  {
+    title: "Audit Log",
+    href: "/dashboard/audit",
+    icon: History,
+    roles: ["ADMIN"],
+  },
+  {
+    title: "Security",
+    href: "/dashboard/security",
+    icon: Lock,
+    roles: ["ADMIN"],
+  },
+  {
+    title: "Categories",
+    href: "/dashboard/categories",
+    icon: FolderOpen,
+    roles: ["MANAGER", "ADMIN"],
   },
   {
     title: "Users",

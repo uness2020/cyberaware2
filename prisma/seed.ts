@@ -483,8 +483,10 @@ async function main() {
 
   console.log("Created quizzes and questions");
 
-  await prisma.courseEnrollment.create({
-    data: {
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: regularUser.id, courseId: course1.id } },
+    update: {},
+    create: {
       userId: regularUser.id,
       courseId: course1.id,
       status: "IN_PROGRESS",
@@ -494,8 +496,10 @@ async function main() {
     },
   });
 
-  await prisma.courseEnrollment.create({
-    data: {
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: regularUser.id, courseId: course2.id } },
+    update: {},
+    create: {
       userId: regularUser.id,
       courseId: course2.id,
       status: "COMPLETED",
@@ -507,6 +511,27 @@ async function main() {
   });
 
   console.log("Created course enrollments");
+
+  console.log("Creating gamification badges...");
+
+  const badges = [
+    { name: "First Steps", description: "Complete your first course", icon: "Footprints", color: "#10B981", xpReward: 100, category: "ACHIEVEMENT", criteria: JSON.stringify({ type: "courses_completed", target: 1 }) },
+    { name: "Quiz Master", description: "Pass your first quiz", icon: "Brain", color: "#3B82F6", xpReward: 50, category: "ACHIEVEMENT", criteria: JSON.stringify({ type: "quizzes_passed", target: 1 }) },
+    { name: "Knowledge Seeker", description: "Complete 5 courses", icon: "BookOpen", color: "#8B5CF6", xpReward: 250, category: "ACHIEVEMENT", criteria: JSON.stringify({ type: "courses_completed", target: 5 }) },
+    { name: "Security Champion", description: "Complete 10 courses", icon: "Shield", color: "#F59E0B", xpReward: 500, category: "ACHIEVEMENT", criteria: JSON.stringify({ type: "courses_completed", target: 10 }) },
+    { name: "XP Hunter", description: "Earn 500 XP", icon: "Zap", color: "#EAB308", xpReward: 50, category: "MILESTONE", criteria: JSON.stringify({ type: "xp_total", target: 500 }) },
+    { name: "XP Legend", description: "Earn 2000 XP", icon: "Flame", color: "#EF4444", xpReward: 200, category: "MILESTONE", criteria: JSON.stringify({ type: "xp_total", target: 2000 }) },
+    { name: "Rising Star", description: "Reach Level 5", icon: "Star", color: "#06B6D4", xpReward: 150, category: "MILESTONE", criteria: JSON.stringify({ type: "level_reached", target: 5 }) },
+    { name: "AI Explorer", description: "Ask 10 questions to AI", icon: "Bot", color: "#EC4899", xpReward: 75, category: "ENGAGEMENT", criteria: JSON.stringify({ type: "ai_chats", target: 10 }) },
+    { name: "Quiz Expert", description: "Pass 5 quizzes", icon: "ClipboardCheck", color: "#14B8A6", xpReward: 200, category: "ACHIEVEMENT", criteria: JSON.stringify({ type: "quizzes_passed", target: 5 }) },
+    { name: "Phishing Survivor", description: "Complete all phishing courses", icon: "Mail", color: "#F97316", xpReward: 300, category: "SPECIAL", criteria: JSON.stringify({ type: "courses_completed", target: 3 }) },
+  ];
+
+  for (const badge of badges) {
+    await prisma.badge.upsert({ where: { name: badge.name }, update: {}, create: badge });
+  }
+
+  console.log("Created badges");
 
   console.log("Database seeded successfully!");
 }

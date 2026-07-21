@@ -19,6 +19,9 @@ model Tenant {
   categories       Category[]
   courses          Course[]
   companySettings  CompanySettings[]
+  learningPaths    LearningPath[]
+  scheduledNotifications ScheduledNotification[]
+  searchIndexes    SearchIndex[]
 
   @@index([slug])
 }
@@ -90,6 +93,19 @@ model User {
   courseEnrollments CourseEnrollment[]
   quizAttempts      QuizAttempt[]
   notifications     Notification[]
+
+  chatConversations    ChatConversation[]
+  userBadges           UserBadge[]
+  userXP               UserXP?
+  dailyChallenges      UserDailyChallenge[]
+  weeklyGoals          UserWeeklyGoal[]
+  learningGoals        LearningGoal[]
+  learningAnalytics    LearningAnalytics[]
+  certificates         Certificate[]
+  reportJobs           ReportJob[]
+  twoFactorSecret      TwoFactorSecret?
+  loginHistory         LoginHistory[]
+  deviceSessions       DeviceSession[]
 
   notifyEmail      Boolean   @default(true)
   notifyDeadline   Boolean   @default(true)
@@ -252,6 +268,10 @@ model Course {
 
   enrollments CourseEnrollment[]
   quizzes     Quiz[]
+  chatConversations ChatConversation[]
+  versions    CourseVersion[]
+  certificates Certificate[]
+  learningPathItems LearningPathItem[]
 
   @@index([categoryId])
   @@index([status])
@@ -353,4 +373,347 @@ model Notification {
 
   @@index([userId])
   @@index([userId, read])
+}
+
+// ========== Phase 2: AI Learning Assistant ==========
+
+model ChatConversation {
+  id        String   @id @default(uuid())
+  title     String   @default("New Conversation")
+  context   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course     Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  messages ChatMessage[]
+
+  @@index([userId])
+  @@index([courseId])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  role      String
+  content   String
+  tokens    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+// ========== Phase 2: Gamification ==========
+
+model Badge {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  icon        String   @default("Award")
+  color       String   @default("#A78BFA")
+  xpReward    Int      @default(0)
+  category    String   @default("ACHIEVEMENT")
+  criteria    String?
+  createdAt   DateTime @default(now())
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(uuid())
+  earnedAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId String
+  badge   Badge  @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@index([badgeId])
+}
+
+model UserXP {
+  id        String   @id @default(uuid())
+  totalXP   Int      @default(0)
+  level     Int      @default(1)
+  streak    Int      @default(0)
+  lastActiveDate DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyChallenge {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  xpReward    Int      @default(50)
+  type        String
+  target      Int      @default(1)
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  userChallenges UserDailyChallenge[]
+
+  @@index([date])
+}
+
+model UserDailyChallenge {
+  id         String    @id @default(uuid())
+  progress   Int       @default(0)
+  completed  Boolean   @default(false)
+  completedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId String
+  challenge   DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
+  @@index([userId])
+}
+
+model UserWeeklyGoal {
+  id        String   @id @default(uuid())
+  title     String
+  target    Int      @default(5)
+  progress  Int      @default(0)
+  weekStart DateTime
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([weekStart])
+}
+
+// ========== Phase 2: Adaptive Learning ==========
+
+model LearningGoal {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  targetDate  DateTime?
+  progress    Int       @default(0)
+  target      Int       @default(100)
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, status])
+}
+
+model LearningPath {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  difficulty  String   @default("BEGINNER")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
+  items LearningPathItem[]
+
+  @@index([tenantId])
+}
+
+model LearningPathItem {
+  id        String   @id @default(uuid())
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  pathId   String
+  path     LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([pathId, courseId])
+  @@index([pathId])
+}
+
+model LearningAnalytics {
+  id              String   @id @default(uuid())
+  topic           String
+  score           Int      @default(0)
+  attempts        Int      @default(0)
+  lastAttemptAt   DateTime @default(now())
+  weakPoints      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topic])
+  @@index([userId])
+}
+
+// ========== Phase 2: Certificates ==========
+
+model Certificate {
+  id            String   @id @default(uuid())
+  certificateId String   @unique
+  issuedAt      DateTime @default(now())
+  pdfUrl        String?
+  verificationCode String @unique
+  createdAt     DateTime @default(now())
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([certificateId])
+  @@index([verificationCode])
+}
+
+// ========== Phase 2: Course Versioning ==========
+
+model CourseVersion {
+  id        String   @id @default(uuid())
+  version   Int      @default(1)
+  title     String
+  description String?
+  content   String?
+  contentType String  @default("ARTICLE")
+  status    String   @default("DRAFT")
+  changeLog String?
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+
+  courseId String
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@index([courseId, version])
+}
+
+// ========== Phase 2: Scheduled Notifications ==========
+
+model ScheduledNotification {
+  id         String    @id @default(uuid())
+  title      String
+  message    String
+  type       String    @default("INFO")
+  channel    String    @default("IN_APP")
+  scheduledAt DateTime
+  sentAt     DateTime?
+  recurring  Boolean   @default(false)
+  cronExpr   String?
+  metadata   String?
+  createdAt  DateTime  @default(now())
+
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([scheduledAt])
+}
+
+// ========== Phase 2: Reporting ==========
+
+model ReportJob {
+  id         String    @id @default(uuid())
+  type       String
+  format     String    @default("PDF")
+  filters    String?
+  status     String    @default("PENDING")
+  fileUrl    String?
+  error      String?
+  startedAt  DateTime?
+  completedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ========== Phase 2: Search Index ==========
+
+model SearchIndex {
+  id        String   @id @default(uuid())
+  entityType String
+  entityId  String
+  title     String
+  body      String?
+  tags      String?
+  rank      Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([entityType, entityId])
+  @@index([tenantId])
+  @@index([entityType])
+  @@index([rank])
+}
+
+// ========== Phase 2: Security Improvements ==========
+
+model TwoFactorSecret {
+  id        String   @id @default(uuid())
+  secret    String
+  enabled   Boolean  @default(false)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginHistory {
+  id         String   @id @default(uuid())
+  ipAddress  String?
+  userAgent  String?
+  success    Boolean  @default(true)
+  failureReason String?
+  location   String?
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, createdAt])
+}
+
+model DeviceSession {
+  id         String   @id @default(uuid())
+  deviceName String?
+  deviceType String?
+  ipAddress  String?
+  userAgent  String?
+  lastActiveAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
