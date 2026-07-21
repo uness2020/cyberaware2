@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -293,12 +294,12 @@ export default function QuizzesPage() {
                 {quizzes?.items.map((quiz) => (
                   <TableRow key={quiz.id}>
                     <TableCell>
-                      <div>
+                      <Link href={`/dashboard/quizzes/${quiz.id}`} className="hover:underline">
                         <p className="font-medium">{quiz.title}</p>
                         {quiz.description && (
                           <p className="text-sm text-muted-foreground line-clamp-1">{quiz.description}</p>
                         )}
-                      </div>
+                      </Link>
                     </TableCell>
                     <TableCell>
                       {quiz.course ? (

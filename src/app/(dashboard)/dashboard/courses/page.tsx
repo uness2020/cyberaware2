@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -347,12 +348,12 @@ export default function CoursesPage() {
                 {courses?.items.map((course) => (
                   <TableRow key={course.id}>
                     <TableCell>
-                      <div>
+                      <Link href={`/dashboard/courses/${course.id}`} className="hover:underline">
                         <p className="font-medium">{course.title}</p>
                         <p className="text-sm text-muted-foreground line-clamp-1">
                           {course.description || "No description"}
                         </p>
-                      </div>
+                      </Link>
                     </TableCell>
                     <TableCell>
                       {course.category ? (
