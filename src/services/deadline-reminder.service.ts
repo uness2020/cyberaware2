@@ -82,6 +82,36 @@ export class DeadlineReminderService {
           },
         });
         totalSent++;
+
+        const teamMembership = await prisma.userTeam.findFirst({
+          where: { userId: enrollment.user.id },
+          include: { team: { select: { managerId: true } } },
+        });
+
+        if (teamMembership?.team.managerId) {
+          const managerTitle = `Team deadline alert: ${enrollment.course.title}`;
+          const managerMessage = `${enrollment.user.firstName} ${enrollment.user.lastName} is ${diffDays < 0 ? `${Math.abs(diffDays)} day(s) overdue` : `${diffDays} days remaining`} for "${enrollment.course.title}". Current progress: ${enrollment.progress}%`;
+
+          const existingManagerNotif = await prisma.notification.findFirst({
+            where: {
+              userId: teamMembership.team.managerId,
+              title: managerTitle,
+              createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+            },
+          });
+
+          if (!existingManagerNotif) {
+            await prisma.notification.create({
+              data: {
+                userId: teamMembership.team.managerId,
+                title: managerTitle,
+                message: managerMessage,
+                type,
+              },
+            });
+            totalSent++;
+          }
+        }
       }
     }
 

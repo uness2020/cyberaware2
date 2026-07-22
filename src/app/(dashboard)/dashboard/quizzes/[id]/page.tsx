@@ -65,6 +65,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
   const [showReview, setShowReview] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState<number>(0);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   const resolveParams = useCallback(() => {
     params.then((p) => setQuizId(p.id));
@@ -299,10 +300,14 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   if (taking) {
+    const currentQuestion = shuffledQuestions[currentQuestionIndex];
+    const isLastQuestion = currentQuestionIndex === shuffledQuestions.length - 1;
+    const currentOptions = currentQuestion ? parseOptions(currentQuestion.options) : [];
+
     return (
       <div className="space-y-6 max-w-3xl mx-auto">
         <div className="flex items-center justify-between">
-          <Button variant="ghost" onClick={() => { setTaking(false); setAnswers({}); setTimeLeft(null); }}>
+          <Button variant="ghost" onClick={() => { setTaking(false); setAnswers({}); setTimeLeft(null); setCurrentQuestionIndex(0); }}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Cancel
           </Button>
@@ -324,32 +329,44 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
             {quiz.description && <CardDescription>{quiz.description}</CardDescription>}
           </CardHeader>
           <CardContent className="space-y-8">
-            {shuffledQuestions.map((question, idx) => {
-              const options = parseOptions(question.options);
-              return (
-                <div key={question.id} className="space-y-3">
-                  <p className="font-medium text-lg">
-                    {idx + 1}. {question.text}
-                  </p>
-                  <RadioGroup
-                    value={answers[question.id] || ""}
-                    onValueChange={(value) => setAnswers((prev) => ({ ...prev, [question.id]: value }))}
-                  >
-                    {options.map((option) => (
-                      <div key={option} className="flex items-center space-x-2 p-3 rounded-lg border hover:bg-accent cursor-pointer">
-                        <RadioGroupItem value={option} id={`${question.id}-${option}`} />
-                        <Label htmlFor={`${question.id}-${option}`} className="cursor-pointer flex-1">
-                          {option}
-                        </Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </div>
-              );
-            })}
+            <div className="text-sm text-muted-foreground text-center">
+              Question {currentQuestionIndex + 1} of {shuffledQuestions.length}
+            </div>
 
-            <Button onClick={handleSubmit} disabled={submitMutation.isPending} className="w-full" size="lg">
-              {submitMutation.isPending ? "Submitting..." : "Submit Quiz"}
+            {currentQuestion && (
+              <div key={currentQuestion.id} className="space-y-3">
+                <p className="font-medium text-lg">
+                  {currentQuestionIndex + 1}. {currentQuestion.text}
+                </p>
+                <RadioGroup
+                  value={answers[currentQuestion.id] || ""}
+                  onValueChange={(value) => setAnswers((prev) => ({ ...prev, [currentQuestion.id]: value }))}
+                >
+                  {currentOptions.map((option) => (
+                    <div key={option} className="flex items-center space-x-2 p-3 rounded-lg border hover:bg-accent cursor-pointer">
+                      <RadioGroupItem value={option} id={`${currentQuestion.id}-${option}`} />
+                      <Label htmlFor={`${currentQuestion.id}-${option}`} className="cursor-pointer flex-1">
+                        {option}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+            )}
+
+            <Button
+              onClick={() => {
+                if (isLastQuestion) {
+                  handleSubmit();
+                } else {
+                  setCurrentQuestionIndex((prev) => prev + 1);
+                }
+              }}
+              disabled={submitMutation.isPending}
+              className="w-full"
+              size="lg"
+            >
+              {submitMutation.isPending ? "Submitting..." : isLastQuestion ? "Submit Quiz" : "Next"}
             </Button>
           </CardContent>
         </Card>
@@ -404,7 +421,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           )}
 
-          <Button onClick={() => setTaking(true)} size="lg" className="w-full">
+          <Button onClick={() => { setTaking(true); setCurrentQuestionIndex(0); }} size="lg" className="w-full">
             <Trophy className="mr-2 h-4 w-4" />
             Start Quiz
           </Button>

@@ -15,6 +15,7 @@ import {
   UserMinus,
   UserPlus,
   Loader2,
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -272,6 +273,25 @@ export default function TeamsPage() {
     onError: (error: Error) => {
       toast.error(error.message);
     },
+  });
+
+  const sendReminderMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          title: "Course deadline reminder",
+          message: "You have courses with upcoming deadlines. Please check your enrolled courses and complete them before the deadline.",
+          type: "WARNING",
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to send reminder");
+      return res.json();
+    },
+    onSuccess: () => toast.success("Reminder sent"),
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const removeMemberMutation = useMutation({
@@ -784,21 +804,32 @@ export default function TeamsPage() {
                           {member.user.email}
                         </p>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          if (selectedTeam) {
-                            removeMemberMutation.mutate({
-                              teamId: selectedTeam.id,
-                              userId: member.user.id,
-                            });
-                          }
-                        }}
-                        disabled={removeMemberMutation.isPending}
-                      >
-                        <UserMinus className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => sendReminderMutation.mutate(member.user.id)}
+                          disabled={sendReminderMutation.isPending}
+                          title="Send Reminder"
+                        >
+                          <Bell className="h-4 w-4 text-yellow-500" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            if (selectedTeam) {
+                              removeMemberMutation.mutate({
+                                teamId: selectedTeam.id,
+                                userId: member.user.id,
+                              });
+                            }
+                          }}
+                          disabled={removeMemberMutation.isPending}
+                        >
+                          <UserMinus className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>

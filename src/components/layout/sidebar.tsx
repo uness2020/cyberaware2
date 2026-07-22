@@ -25,6 +25,7 @@ import {
   Lock,
   FileText,
   Bell,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -81,6 +82,12 @@ const navItems: NavItem[] = [
     href: "/dashboard/my-quizzes",
     icon: ClipboardCheck,
     roles: ["USER"],
+  },
+  {
+    title: "Training History",
+    href: "/dashboard/training-history",
+    icon: Clock,
+    roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
     title: "Leaderboard",

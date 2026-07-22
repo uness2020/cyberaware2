@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -16,7 +17,10 @@ import {
   Crown,
   Medal,
   TrendingUp,
+  EyeOff,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface GamificationData {
   xp: {
@@ -79,6 +83,7 @@ function RankIcon({ rank }: { rank: number }) {
 }
 
 export default function GamificationPage() {
+  const [anonymized, setAnonymized] = useState(false);
   const { data, isLoading } = useQuery<GamificationData>({
     queryKey: ["gamification"],
     queryFn: async () => {
@@ -207,11 +212,16 @@ export default function GamificationPage() {
 
         <TabsContent value="leaderboard">
           <Card className="bg-[#141414] border-white/[0.06]">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-zinc-100 flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-yellow-400" />
                 Leaderboard
               </CardTitle>
+              <div className="flex items-center gap-2">
+                <EyeOff className="h-4 w-4 text-zinc-400" />
+                <Label htmlFor="anon-toggle" className="text-xs text-zinc-400">Anonymize</Label>
+                <Switch id="anon-toggle" checked={anonymized} onCheckedChange={setAnonymized} />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -222,17 +232,17 @@ export default function GamificationPage() {
                   >
                     <RankIcon rank={entry.rank} />
                     <div className="w-10 h-10 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-300 text-sm font-medium">
-                      {entry.firstName[0]}{entry.lastName[0]}
+                      {anonymized ? entry.rank : `${entry.firstName[0]}${entry.lastName[0]}`}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-zinc-200 truncate">
-                        {entry.firstName} {entry.lastName}
+                        {anonymized ? `User ${entry.rank}` : `${entry.firstName} ${entry.lastName}`}
                       </p>
-                      <p className="text-xs text-zinc-500">Level {entry.level}</p>
+                      {!anonymized && <p className="text-xs text-zinc-500">Level {entry.level}</p>}
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-zinc-200">{entry.totalXP.toLocaleString()} XP</p>
-                      {entry.streak > 0 && (
+                      {!anonymized && entry.streak > 0 && (
                         <p className="text-xs text-orange-400 flex items-center gap-1">
                           <Flame className="h-3 w-3" />
                           {entry.streak}d streak

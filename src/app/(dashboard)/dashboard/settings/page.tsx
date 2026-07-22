@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Save, Building2, Palette, Globe, Clock } from "lucide-react";
+import { Loader2, Save, Building2, Palette, Globe, Clock, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,8 @@ const settingsSchema = z.object({
   timezone: z.string().min(1, "Timezone is required"),
   language: z.string().min(1, "Language is required"),
   sessionDuration: z.number().min(5).max(1440),
+  minPassingScore: z.number().min(0).max(100),
+  logoUploadUrl: z.string().optional(),
 });
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
@@ -36,6 +38,8 @@ interface CompanySettings {
   brandName: string | null;
   brandColor: string | null;
   supportEmail: string | null;
+  minPassingScore: number;
+  logoUploadUrl: string | null;
 }
 
 export default function SettingsPage() {
@@ -55,6 +59,7 @@ export default function SettingsPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<SettingsFormData>({
     resolver: zodResolver(settingsSchema),
@@ -67,6 +72,8 @@ export default function SettingsPage() {
           timezone: settings.timezone,
           language: settings.language,
           sessionDuration: settings.sessionDuration,
+          minPassingScore: settings.minPassingScore ?? 70,
+          logoUploadUrl: settings.logoUploadUrl || "",
         }
       : undefined,
   });
@@ -169,12 +176,18 @@ export default function SettingsPage() {
               <Separator />
 
               <div className="space-y-2">
-                <Label>Logo</Label>
-                <div className="border-2 border-dashed rounded-lg p-8 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Logo upload coming in Phase 2
-                  </p>
-                </div>
+                <Label htmlFor="logoUploadUrl">Logo URL</Label>
+                <Input id="logoUploadUrl" {...register("logoUploadUrl")} placeholder="Paste a URL to your logo image" />
+                {watch("logoUploadUrl") ? (
+                  <div className="mt-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 flex justify-center">
+                    <img
+                      src={watch("logoUploadUrl")}
+                      alt="Logo preview"
+                      className="max-h-16 object-contain"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  </div>
+                ) : null}
               </div>
             </CardContent>
           </Card>
@@ -248,6 +261,31 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Server className="h-5 w-5" />
+              Platform
+            </CardTitle>
+            <CardDescription>Global platform settings</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 max-w-md">
+            <div className="space-y-2">
+              <Label htmlFor="minPassingScore">Minimum Passing Score</Label>
+              <Input
+                id="minPassingScore"
+                type="number"
+                min={0}
+                max={100}
+                {...register("minPassingScore", { valueAsNumber: true })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Default passing score for quizzes (0-100)
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
         <div className="flex justify-end">
           <Button type="submit" disabled={isSaving}>

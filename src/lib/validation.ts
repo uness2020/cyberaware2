@@ -174,6 +174,8 @@ export const settingsSchema = z.object({
   language: z.string().optional(),
   sessionDuration: z.number().int().min(5).max(1440).optional(),
   primaryColor: z.string().optional(),
+  minPassingScore: z.number().int().min(0).max(100).optional(),
+  logoUploadUrl: z.string().optional(),
 });
 
 export const paginationSchema = z.object({

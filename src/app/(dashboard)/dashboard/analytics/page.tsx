@@ -1,9 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, BookOpen, ClipboardCheck, TrendingUp, BarChart3, Building2, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Users, BookOpen, ClipboardCheck, TrendingUp, BarChart3, Building2, AlertTriangle, Sparkles, Loader2, RefreshCw } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -56,6 +58,7 @@ const tooltipStyle = {
 };
 
 export default function AnalyticsPage() {
+  const [narrative, setNarrative] = useState<string>("");
   const userRole = typeof window !== "undefined" ? localStorage.getItem("userRole") : null;
 
   const { data: adminData, isLoading: adminLoading } = useQuery<AdminStats>({
@@ -67,6 +70,16 @@ export default function AnalyticsPage() {
     queryKey: ["analytics-manager"],
     queryFn: async () => { const r = await fetch("/api/analytics"); if (!r.ok) throw new Error("Failed"); const d = await r.json(); return d.data; },
     enabled: userRole === "MANAGER",
+  });
+
+  const narrativeMutation = useMutation({
+    mutationFn: async () => {
+      const r = await fetch("/api/ai/team-narrative", { method: "POST" });
+      if (!r.ok) throw new Error("Failed to generate narrative");
+      const d = await r.json();
+      return d.data;
+    },
+    onSuccess: (data) => setNarrative(data.narrative),
   });
 
   if (adminLoading) {
@@ -237,6 +250,47 @@ export default function AnalyticsPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card className="bg-[#141414] border-white/[0.06]">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-zinc-100 flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-400" />
+                AI Team Performance Summary
+              </CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => narrativeMutation.mutate()}
+                disabled={narrativeMutation.isPending}
+              >
+                {narrativeMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : narrative ? (
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                ) : (
+                  <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                {narrative ? "Regenerate" : "Generate Narrative"}
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {narrativeMutation.isPending ? (
+                <div className="space-y-3">
+                  <div className="h-4 bg-white/[0.04] rounded animate-pulse w-3/4" />
+                  <div className="h-4 bg-white/[0.04] rounded animate-pulse w-full" />
+                  <div className="h-4 bg-white/[0.04] rounded animate-pulse w-2/3" />
+                </div>
+              ) : narrative ? (
+                <div className="prose prose-invert prose-sm max-w-none">
+                  {narrative.split("\n").filter(Boolean).map((paragraph, i) => (
+                    <p key={i} className="text-sm text-zinc-300 leading-relaxed mb-3">{paragraph}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-zinc-500 text-sm text-center py-4">Click "Generate Narrative" to get an AI-powered team performance analysis.</p>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

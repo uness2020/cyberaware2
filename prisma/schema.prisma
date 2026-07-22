@@ -109,6 +109,8 @@ model User {
   notifyEmail      Boolean   @default(true)
   notifyDeadline   Boolean   @default(true)
   notifyQuizResult Boolean   @default(true)
+  notifyFrequency  String    @default("INSTANT")
+  notifyChannel    String    @default("IN_APP")
 
   @@index([email])
   @@index([status])
@@ -219,6 +221,8 @@ model CompanySettings {
   brandName       String?
   brandColor      String?
   supportEmail    String?
+  minPassingScore Int      @default(70)
+  logoUploadUrl   String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -332,6 +336,7 @@ model Question {
   options     String
   correctAnswer String
   explanation String?
+  explanationVideoUrl String?
   points      Int      @default(1)
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())

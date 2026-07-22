@@ -114,6 +114,12 @@ export default function QuizzesPage() {
   const [importQuizId, setImportQuizId] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState<{ imported: number; errors: { row: number; error: string }[]; total: number } | null>(null);
+  const [isAIGenOpen, setIsAIGenOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiCount, setAiCount] = useState(5);
+  const [aiDifficulty, setAiDifficulty] = useState("INTERMEDIATE");
+  const [aiCourseId, setAiCourseId] = useState("");
+  const [aiResult, setAiResult] = useState<{ questions: any[]; savedToQuiz: string | null; quizTitle?: string } | null>(null);
 
   useState(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
@@ -243,6 +249,32 @@ export default function QuizzesPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const aiGenMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/quizzes/generate-questions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: aiTopic,
+          count: aiCount,
+          difficulty: aiDifficulty,
+          courseId: aiCourseId || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Generation failed");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setAiResult(data.data);
+      queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      toast.success(`Generated ${data.data.count} questions`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   function openEdit(quiz: Quiz) {
     setSelectedQuiz(quiz);
     resetEdit({
@@ -270,6 +302,10 @@ export default function QuizzesPage() {
             <Button variant="outline" onClick={() => { setIsImportOpen(true); setImportResult(null); setImportFile(null); setImportQuizId(""); }}>
               <Upload className="mr-2 h-4 w-4" />
               Import CSV
+            </Button>
+            <Button variant="outline" onClick={() => { setIsAIGenOpen(true); setAiResult(null); setAiTopic(""); }}>
+              <Brain className="mr-2 h-4 w-4" />
+              Generate with AI
             </Button>
             <Button onClick={() => setIsCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
@@ -586,6 +622,89 @@ export default function QuizzesPage() {
             >
               {importMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Import Questions
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAIGenOpen} onOpenChange={setIsAIGenOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Generate Questions with AI</DialogTitle>
+            <DialogDescription>Generate quiz questions on any cybersecurity topic using AI</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Topic</Label>
+              <Input
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                placeholder="e.g., Phishing awareness, Password security, Network defense..."
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Number of Questions</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={aiCount}
+                  onChange={(e) => setAiCount(parseInt(e.target.value) || 5)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Difficulty</Label>
+                <select
+                  value={aiDifficulty}
+                  onChange={(e) => setAiDifficulty(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                  <option value="ADVANCED">Advanced</option>
+                </select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Save to Quiz (optional)</Label>
+              <select
+                value={aiCourseId}
+                onChange={(e) => setAiCourseId(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Generate only (preview)</option>
+                {courses?.map((c) => (
+                  <option key={c.id} value={c.id}>{c.title}</option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">If a quiz exists for this course, questions will be added to it automatically</p>
+            </div>
+            {aiResult && (
+              <div className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-2 max-h-60 overflow-y-auto">
+                <p className="text-sm font-medium">
+                  Generated {aiResult.questions.length} question(s)
+                  {aiResult.savedToQuiz && ` → saved to "${aiResult.quizTitle}"`}
+                </p>
+                {aiResult.questions.map((q: any, i: number) => (
+                  <div key={i} className="text-xs text-muted-foreground space-y-1">
+                    <p className="text-zinc-200">{i + 1}. {q.text}</p>
+                    <p>Answer: {q.correctAnswer}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Button
+              onClick={() => aiGenMutation.mutate()}
+              disabled={!aiTopic || aiGenMutation.isPending}
+              className="w-full"
+            >
+              {aiGenMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Brain className="mr-2 h-4 w-4" />
+              )}
+              {aiGenMutation.isPending ? "Generating..." : "Generate Questions"}
             </Button>
           </div>
         </DialogContent>

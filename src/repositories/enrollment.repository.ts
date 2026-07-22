@@ -54,7 +54,7 @@ export class EnrollmentRepository {
 
   async findByUser(userId: string) {
     return prisma.courseEnrollment.findMany({
-      where: { userId },
+      where: { userId, course: { status: { not: "ARCHIVED" } } },
       include: {
         course: {
           include: {

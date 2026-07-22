@@ -5,7 +5,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Loader2, Save, Shield, Clock, Bell } from "lucide-react";
+import Link from "next/link";
+import { Loader2, Save, Shield, Clock, Bell, TrendingUp, Zap, Flame, Award, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 const profileSchema = z.object({
@@ -22,6 +24,8 @@ const profileSchema = z.object({
   phone: z.string().optional(),
   jobTitle: z.string().optional(),
   department: z.string().optional(),
+  notifyFrequency: z.string().optional(),
+  notifyChannel: z.string().optional(),
 });
 
 const passwordSchema = z.object({
@@ -52,10 +56,35 @@ interface UserProfile {
   notifyEmail: boolean;
   notifyDeadline: boolean;
   notifyQuizResult: boolean;
+  notifyFrequency: string;
+  notifyChannel: string;
   role: {
     id: string;
     name: string;
   };
+  userBadges: Array<{
+    id: string;
+    earnedAt: string;
+    badge: {
+      id: string;
+      name: string;
+      description: string | null;
+      icon: string;
+      color: string;
+      xpReward: number;
+    };
+  }>;
+  certificates: Array<{
+    id: string;
+    certificateId: string;
+    issuedAt: string;
+    course: { title: string };
+  }>;
+  userXP: {
+    totalXP: number;
+    level: number;
+    streak: number;
+  } | null;
 }
 
 export default function ProfilePage() {
@@ -311,9 +340,119 @@ export default function ProfilePage() {
                   {profile.trainingLevel}
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                Training progress will be tracked in Phase 2
-              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5" />
+                Global Score
+              </CardTitle>
+              <CardDescription>Your experience points and progress</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
+                  <Zap className="h-5 w-5 text-yellow-500" />
+                  <span className="text-2xl font-bold">{profile.userXP?.level ?? 1}</span>
+                  <span className="text-xs text-muted-foreground">Level</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
+                  <TrendingUp className="h-5 w-5 text-blue-500" />
+                  <span className="text-2xl font-bold">{profile.userXP?.totalXP ?? 0}</span>
+                  <span className="text-xs text-muted-foreground">Total XP</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
+                  <Flame className="h-5 w-5 text-orange-500" />
+                  <span className="text-2xl font-bold">{profile.userXP?.streak ?? 0}</span>
+                  <span className="text-xs text-muted-foreground">Streak</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5" />
+                Badges Earned
+              </CardTitle>
+              <CardDescription>Achievements unlocked through learning</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {profile.userBadges.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No badges yet. Start learning to earn your first badge!
+                </p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-4 gap-3">
+                    {profile.userBadges.slice(0, 8).map((ub) => (
+                      <div
+                        key={ub.id}
+                        className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-3"
+                      >
+                        <div
+                          className="flex h-10 w-10 items-center justify-center rounded-full"
+                          style={{ backgroundColor: ub.badge.color + "20" }}
+                        >
+                          <Award className="h-5 w-5" style={{ color: ub.badge.color }} />
+                        </div>
+                        <span className="text-xs font-medium text-center leading-tight">
+                          {ub.badge.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {profile.userBadges.length > 8 && (
+                    <div className="mt-3 text-center">
+                      <Link
+                        href="/dashboard/leaderboard"
+                        className="text-sm text-primary hover:underline"
+                      >
+                        View all {profile.userBadges.length} badges
+                      </Link>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Certifications
+              </CardTitle>
+              <CardDescription>Courses you have completed and certified</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {profile.certificates.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No certifications yet. Complete courses to earn certificates!
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {profile.certificates.map((cert) => (
+                    <div
+                      key={cert.id}
+                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#141414] p-3"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">{cert.course.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Issued {new Date(cert.issuedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        {cert.certificateId}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -330,6 +469,12 @@ export default function ProfilePage() {
                   ? `Last login was ${new Date(profile.lastLoginAt).toLocaleString()}`
                   : "No previous login recorded"}
               </p>
+              <Link href="/dashboard/training-history">
+                <Button variant="outline" className="mt-3 w-full">
+                  <Clock className="mr-2 h-4 w-4" />
+                  View Training History
+                </Button>
+              </Link>
             </CardContent>
           </Card>
 
@@ -404,6 +549,68 @@ export default function ProfilePage() {
                       }
                     }}
                   />
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">Frequency</p>
+                    <p className="text-xs text-muted-foreground">How often to receive notifications</p>
+                  </div>
+                  <Select
+                    value={profile.notifyFrequency || "INSTANT"}
+                    onValueChange={async (v) => {
+                      if (!v) return;
+                      const res = await fetch("/api/profile", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notifyFrequency: v }),
+                      });
+                      if (res.ok) {
+                        queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success("Notification frequency updated");
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="INSTANT">Instant</SelectItem>
+                      <SelectItem value="DAILY_DIGEST">Daily Digest</SelectItem>
+                      <SelectItem value="WEEKLY_DIGEST">Weekly Digest</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">Channel</p>
+                    <p className="text-xs text-muted-foreground">How you receive notifications</p>
+                  </div>
+                  <Select
+                    value={profile.notifyChannel || "IN_APP"}
+                    onValueChange={async (v) => {
+                      if (!v) return;
+                      const res = await fetch("/api/profile", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ notifyChannel: v }),
+                      });
+                      if (res.ok) {
+                        queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success("Notification channel updated");
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-[160px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="IN_APP">In-App</SelectItem>
+                      <SelectItem value="EMAIL">Email</SelectItem>
+                      <SelectItem value="BOTH">Both</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </CardContent>

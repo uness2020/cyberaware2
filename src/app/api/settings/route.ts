@@ -71,6 +71,8 @@ export async function PUT(request: NextRequest) {
         brandName: body.brandName,
         brandColor: body.brandColor,
         supportEmail: body.supportEmail,
+        minPassingScore: body.minPassingScore,
+        logoUploadUrl: body.logoUploadUrl,
       },
     });
 

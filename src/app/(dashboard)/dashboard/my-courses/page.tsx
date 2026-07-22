@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { BookOpen, Clock, CheckCircle, ArrowRight } from "lucide-react";
+import { BookOpen, Clock, CheckCircle, ArrowRight, AlertTriangle, Calendar } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ interface MyCourse {
   status: string;
   progress: number;
   startedAt: string;
+  createdAt: string;
   lastAccessedAt: string;
   completedAt: string | null;
   course: {
@@ -25,9 +26,84 @@ interface MyCourse {
     contentType: string;
     difficulty: string;
     estimatedMinutes: number;
+    required: boolean;
+    deadlineDays: number | null;
     category: { id: string; name: string; color: string } | null;
     _count: { quizzes: number };
   };
+}
+
+function computeDeadline(enrollmentCreatedAt: string, deadlineDays: number | null): Date | null {
+  if (!deadlineDays) return null;
+  const created = new Date(enrollmentCreatedAt);
+  created.setDate(created.getDate() + deadlineDays);
+  return created;
+}
+
+function getDeadlineStatus(deadline: Date): "overdue" | "urgent" | "normal" {
+  const now = new Date();
+  const diff = deadline.getTime() - now.getTime();
+  const daysRemaining = diff / (1000 * 60 * 60 * 24);
+  if (daysRemaining < 0) return "overdue";
+  if (daysRemaining <= 3) return "urgent";
+  return "normal";
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function getDaysRemaining(deadline: Date): number {
+  const now = new Date();
+  return Math.ceil((deadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function sortByUrgency(a: MyCourse, b: MyCourse): number {
+  const deadlineA = computeDeadline(a.createdAt, a.course.deadlineDays);
+  const deadlineB = computeDeadline(b.createdAt, b.course.deadlineDays);
+
+  if (deadlineA && deadlineB) {
+    const statusA = getDeadlineStatus(deadlineA);
+    const statusB = getDeadlineStatus(deadlineB);
+    if (statusA === "overdue" && statusB !== "overdue") return -1;
+    if (statusA !== "overdue" && statusB === "overdue") return 1;
+    if (statusA === "urgent" && statusB === "normal") return -1;
+    if (statusA === "normal" && statusB === "urgent") return 1;
+    return deadlineA.getTime() - deadlineB.getTime();
+  }
+  if (deadlineA) return -1;
+  if (deadlineB) return 1;
+  return a.progress - b.progress;
+}
+
+function DeadlineDisplay({ deadline }: { deadline: Date }) {
+  const status = getDeadlineStatus(deadline);
+  const daysRemaining = getDaysRemaining(deadline);
+
+  if (status === "overdue") {
+    return (
+      <div className="flex items-center gap-1 text-sm font-semibold text-red-400">
+        <AlertTriangle className="h-3.5 w-3.5" />
+        OVERDUE
+      </div>
+    );
+  }
+
+  if (status === "urgent") {
+    return (
+      <div className="flex items-center gap-1 text-sm font-semibold text-red-400">
+        <AlertTriangle className="h-3.5 w-3.5" />
+        Due: {formatDate(deadline)} ({daysRemaining}d left)
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1 text-sm text-amber-400">
+      <Calendar className="h-3.5 w-3.5" />
+      Due: {formatDate(deadline)}
+    </div>
+  );
 }
 
 export default function MyCoursesPage() {
@@ -54,8 +130,9 @@ export default function MyCoursesPage() {
     );
   }
 
-  const inProgress = enrollments?.filter((e) => e.status === "IN_PROGRESS") || [];
+  const inProgress = (enrollments?.filter((e) => e.status === "IN_PROGRESS") || []).sort(sortByUrgency);
   const completed = enrollments?.filter((e) => e.status === "COMPLETED") || [];
+  const notStarted = enrollments?.filter((e) => e.status === "NOT_STARTED") || [];
 
   return (
     <div className="space-y-6">
@@ -88,52 +165,121 @@ export default function MyCoursesPage() {
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">In Progress</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {inProgress.map((enrollment) => (
-              <Card key={enrollment.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <CardTitle className="text-lg">{enrollment.course.title}</CardTitle>
-                      <CardDescription>{enrollment.course.description}</CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {enrollment.course.category && (
-                        <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
-                          {enrollment.course.category.name}
+            {inProgress.map((enrollment) => {
+              const deadline = computeDeadline(enrollment.createdAt, enrollment.course.deadlineDays);
+              return (
+                <Card key={enrollment.id}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                          {enrollment.course.title}
+                          {enrollment.course.required && (
+                            <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs">
+                              Obligatoire
+                            </Badge>
+                          )}
+                        </CardTitle>
+                        <CardDescription>{enrollment.course.description}</CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {enrollment.course.category && (
+                          <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
+                            {enrollment.course.category.name}
+                          </Badge>
+                        )}
+                        <Badge className={getDifficultyColor(enrollment.course.difficulty)}>
+                          {getDifficultyLabel(enrollment.course.difficulty)}
                         </Badge>
-                      )}
-                      <Badge className={getDifficultyColor(enrollment.course.difficulty)}>
-                        {getDifficultyLabel(enrollment.course.difficulty)}
-                      </Badge>
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Progress</span>
-                      <span>{enrollment.progress}%</span>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {deadline && <DeadlineDisplay deadline={deadline} />}
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Progress</span>
+                        <span>{enrollment.progress}%</span>
+                      </div>
+                      <Progress value={enrollment.progress} />
                     </div>
-                    <Progress value={enrollment.progress} />
-                  </div>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {enrollment.course.estimatedMinutes} min
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {enrollment.course.estimatedMinutes} min
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <BookOpen className="h-3 w-3" />
+                        {enrollment.course._count.quizzes} quizzes
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <BookOpen className="h-3 w-3" />
-                      {enrollment.course._count.quizzes} quizzes
+                    <Link href={`/dashboard/courses/${enrollment.course.id}`}>
+                      <Button variant="outline" className="w-full">
+                        Continue <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {notStarted.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Not Started</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {notStarted.map((enrollment) => {
+              const deadline = computeDeadline(enrollment.createdAt, enrollment.course.deadlineDays);
+              return (
+                <Card key={enrollment.id} className="border-dashed">
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                          {enrollment.course.title}
+                          {enrollment.course.required && (
+                            <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs">
+                              Obligatoire
+                            </Badge>
+                          )}
+                        </CardTitle>
+                        <CardDescription>{enrollment.course.description}</CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {enrollment.course.category && (
+                          <Badge variant="outline" style={{ borderColor: enrollment.course.category.color }}>
+                            {enrollment.course.category.name}
+                          </Badge>
+                        )}
+                        <Badge className={getDifficultyColor(enrollment.course.difficulty)}>
+                          {getDifficultyLabel(enrollment.course.difficulty)}
+                        </Badge>
+                      </div>
                     </div>
-                  </div>
-                  <Link href={`/dashboard/courses/${enrollment.course.id}`}>
-                    <Button variant="outline" className="w-full">
-                      Continue <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {deadline && <DeadlineDisplay deadline={deadline} />}
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {enrollment.course.estimatedMinutes} min
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <BookOpen className="h-3 w-3" />
+                        {enrollment.course._count.quizzes} quizzes
+                      </div>
+                    </div>
+                    <Link href={`/dashboard/courses/${enrollment.course.id}`}>
+                      <Button className="w-full">
+                        Start Course <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}
@@ -165,7 +311,13 @@ export default function MyCoursesPage() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-3">
+                  {enrollment.completedAt && (
+                    <div className="flex items-center gap-1 text-sm text-green-400">
+                      <CheckCircle className="h-3.5 w-3.5" />
+                      Completed {formatDate(new Date(enrollment.completedAt))}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />

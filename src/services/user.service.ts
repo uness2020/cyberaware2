@@ -116,6 +116,8 @@ export class UserService {
     notifyEmail?: boolean;
     notifyDeadline?: boolean;
     notifyQuizResult?: boolean;
+    notifyFrequency?: string;
+    notifyChannel?: string;
   }) {
     return userRepository.update(id, data);
   }

@@ -15,6 +15,8 @@ import {
   BookOpen,
   Loader2,
   Eye,
+  Archive,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -243,6 +245,46 @@ export default function CoursesPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const archiveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/courses/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ARCHIVED" }),
+      });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to archive course");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course archived");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/courses/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "PUBLISHED" }),
+      });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to restore course");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course restored to Published");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   function onSubmit(data: CourseFormData) {
     createMutation.mutate(data);
   }
@@ -408,6 +450,18 @@ export default function CoursesPage() {
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete
                               </DropdownMenuItem>
+                              {course.status === "PUBLISHED" && (
+                                <DropdownMenuItem onClick={() => archiveMutation.mutate(course.id)}>
+                                  <Archive className="mr-2 h-4 w-4" />
+                                  Archive
+                                </DropdownMenuItem>
+                              )}
+                              {course.status === "ARCHIVED" && (
+                                <DropdownMenuItem onClick={() => restoreMutation.mutate(course.id)}>
+                                  <RotateCcw className="mr-2 h-4 w-4" />
+                                  Restore
+                                </DropdownMenuItem>
+                              )}
                             </>
                           )}
                         </DropdownMenuContent>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { userService } from "@/services/user.service";
 
 export async function GET() {
@@ -9,7 +10,15 @@ export async function GET() {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const fullUser = await userService.getById(user.id);
+    const fullUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        role: true,
+        userBadges: { include: { badge: true } },
+        certificates: { include: { course: { select: { title: true } } } },
+        userXP: true,
+      },
+    });
 
     return NextResponse.json({ success: true, data: fullUser });
   } catch (error) {
@@ -37,6 +46,8 @@ export async function PUT(request: NextRequest) {
       notifyEmail: body.notifyEmail,
       notifyDeadline: body.notifyDeadline,
       notifyQuizResult: body.notifyQuizResult,
+      notifyFrequency: body.notifyFrequency,
+      notifyChannel: body.notifyChannel,
     });
 
     return NextResponse.json({ success: true, data: updatedUser });
