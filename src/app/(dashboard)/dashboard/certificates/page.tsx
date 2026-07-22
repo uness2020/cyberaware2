@@ -64,7 +64,21 @@ export default function CertificatesPage() {
                   <div className="flex justify-between"><span className="text-zinc-500">Verification</span><span className="text-zinc-300 font-mono text-xs">{cert.verificationCode}</span></div>
                 </div>
                 <div className="flex gap-2 mt-4">
-                  <Button size="sm" variant="outline" className="border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" onClick={() => window.open(`/api/certificates/${cert.id}/pdf`, "_blank")}>
+                  <Button size="sm" variant="outline" className="border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" onClick={async () => {
+                    try {
+                      const res = await fetch(`/api/certificates/${cert.id}/pdf`);
+                      if (!res.ok) throw new Error("Download failed");
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `certificate-${cert.certificateId}.pdf`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    } catch { /* ignore */ }
+                  }}>
                     <Download className="h-3.5 w-3.5 mr-1" />Download PDF
                   </Button>
                   <Button size="sm" variant="outline" className="border-white/[0.08] text-zinc-300 hover:bg-white/[0.04]" onClick={() => window.open(`/api/certificates/verify/${cert.verificationCode}`, "_blank")}>

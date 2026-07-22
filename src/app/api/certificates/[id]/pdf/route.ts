@@ -52,8 +52,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
 
-    const pdfEnd = new Promise<Buffer>((resolve) => {
+    const pdfEnd = new Promise<Buffer>((resolve, reject) => {
       doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", (err) => reject(err));
     });
 
     // Border
@@ -115,12 +116,15 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const pdfBuffer = await pdfEnd;
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
+      status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="certificate-${cert.certificateId}.pdf"`,
+        "Content-Disposition": `attachment; filename="certificate-${cert.certificateId}.pdf"`,
+        "Cache-Control": "no-cache",
       },
     });
   } catch (error) {
+    console.error("PDF generation error:", error);
     return NextResponse.json({ success: false, error: error instanceof Error ? error.message : "Failed" }, { status: 500 });
   }
 }
