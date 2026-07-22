@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock, CheckCircle, XCircle, Trophy, RotateCcw } from "lucide-react";
+import { ArrowLeft, Clock, CheckCircle, XCircle, Trophy, RotateCcw, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +63,8 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<QuizAttemptResult | null>(null);
   const [showReview, setShowReview] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [startedAt, setStartedAt] = useState<number>(0);
 
   const resolveParams = useCallback(() => {
     params.then((p) => setQuizId(p.id));
@@ -81,6 +83,48 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
     enabled: !!quizId,
   });
 
+  const shuffledQuestions = useMemo(() => {
+    if (!quiz) return [];
+    const questions = [...quiz.questions];
+    if (quiz.randomizeQuestions) {
+      for (let i = questions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [questions[i], questions[j]] = [questions[j], questions[i]];
+      }
+    }
+    return questions.map((q) => {
+      if (!quiz.randomizeQuestions) return q;
+      const opts = parseOptions(q.options);
+      const shuffledOpts = [...opts];
+      for (let i = shuffledOpts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledOpts[i], shuffledOpts[j]] = [shuffledOpts[j], shuffledOpts[i]];
+      }
+      return { ...q, options: JSON.stringify(shuffledOpts) };
+    });
+  }, [quiz]);
+
+  useEffect(() => {
+    if (!taking || !quiz?.timeLimitMinutes || result) return;
+    setTimeLeft(quiz.timeLimitMinutes * 60);
+    setStartedAt(Date.now());
+  }, [taking, quiz?.timeLimitMinutes, result]);
+
+  useEffect(() => {
+    if (timeLeft === null || timeLeft <= 0 || !taking) return;
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev !== null && prev <= 1) {
+          clearInterval(timer);
+          handleSubmit();
+          return 0;
+        }
+        return prev !== null ? prev - 1 : null;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [taking, result]);
+
   const { data: attempts } = useQuery<Array<{ id: string; score: number; passed: boolean; createdAt: string }>>({
     queryKey: ["quiz-attempts", quizId],
     queryFn: async () => {
@@ -97,7 +141,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
       const res = await fetch(`/api/quizzes/${quizId}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers, startedAt }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -126,7 +170,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
 
   function handleSubmit() {
     if (!quiz) return;
-    const unanswered = quiz.questions.filter((q) => !answers[q.id]);
+    const unanswered = shuffledQuestions.filter((q) => !answers[q.id]);
     if (unanswered.length > 0) {
       toast.error(`Please answer all questions (${unanswered.length} remaining)`);
       return;
@@ -195,7 +239,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
 
             <div className="space-y-4">
               <h3 className="font-semibold">Review Answers</h3>
-              {quiz.questions.map((question, idx) => {
+              {shuffledQuestions.map((question, idx) => {
                 const options = parseOptions(question.options);
                 const userAnswer = parsedAnswers.find((a) => a.questionId === question.id);
                 return (
@@ -238,7 +282,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
             </div>
 
             <div className="flex gap-3 mt-6 justify-center">
-              <Button onClick={() => { setResult(null); setAnswers({}); }}>
+              <Button onClick={() => { setResult(null); setAnswers({}); setTimeLeft(null); }}>
                 <RotateCcw className="mr-2 h-4 w-4" />
                 Retake Quiz
               </Button>
@@ -258,18 +302,19 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
     return (
       <div className="space-y-6 max-w-3xl mx-auto">
         <div className="flex items-center justify-between">
-          <Button variant="ghost" onClick={() => { setTaking(false); setAnswers({}); }}>
+          <Button variant="ghost" onClick={() => { setTaking(false); setAnswers({}); setTimeLeft(null); }}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Cancel
           </Button>
           <div className="flex items-center gap-2">
-            {quiz.timeLimitMinutes && (
-              <Badge variant="outline">
-                <Clock className="mr-1 h-3 w-3" />
-                {quiz.timeLimitMinutes} min
+            {timeLeft !== null && (
+              <Badge variant={timeLeft <= 60 ? "destructive" : "outline"} className={timeLeft <= 60 ? "" : ""}>
+                {timeLeft <= 60 && <AlertTriangle className="mr-1 h-3 w-3" />}
+                {timeLeft > 60 && <Clock className="mr-1 h-3 w-3" />}
+                {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
               </Badge>
             )}
-            <Badge>{Object.keys(answers).length}/{quiz.questions.length} answered</Badge>
+            <Badge>{Object.keys(answers).length}/{shuffledQuestions.length} answered</Badge>
           </div>
         </div>
 
@@ -279,7 +324,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
             {quiz.description && <CardDescription>{quiz.description}</CardDescription>}
           </CardHeader>
           <CardContent className="space-y-8">
-            {quiz.questions.map((question, idx) => {
+            {shuffledQuestions.map((question, idx) => {
               const options = parseOptions(question.options);
               return (
                 <div key={question.id} className="space-y-3">
@@ -329,6 +374,7 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
             <Badge className={quiz.status === "PUBLISHED" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>
               {quiz.status}
             </Badge>
+            {quiz.randomizeQuestions && <Badge variant="outline">Randomized</Badge>}
           </div>
         </CardHeader>
         <CardContent className="space-y-6">

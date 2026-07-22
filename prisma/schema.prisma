@@ -21,7 +21,6 @@ model Tenant {
   companySettings  CompanySettings[]
   learningPaths    LearningPath[]
   scheduledNotifications ScheduledNotification[]
-  searchIndexes    SearchIndex[]
 
   @@index([slug])
 }
@@ -118,12 +117,13 @@ model User {
 }
 
 model Team {
-  id          String   @id @default(uuid())
-  name        String
-  description String?
-  department  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(uuid())
+  name           String
+  description    String?
+  department     String?
+  trainingLevel  String   @default("BEGINNER")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   tenantId String
   tenant   Tenant   @relation(fields: [tenantId], references: [id])
@@ -285,6 +285,7 @@ model Course {
 model CourseEnrollment {
   id         String    @id @default(uuid())
   progress   Int       @default(0)
+  videoPosition Float  @default(0)
   status     String    @default("NOT_STARTED")
   startedAt  DateTime?
   completedAt DateTime?

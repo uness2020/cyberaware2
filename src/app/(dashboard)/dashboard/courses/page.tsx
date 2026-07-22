@@ -127,7 +127,7 @@ export default function CoursesPage() {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
   });
 
-  const canWrite = userRole === "ADMIN" || userRole === "MANAGER";
+  const canWrite = userRole === "ADMIN";
 
   const { data: courses, isLoading } = useQuery<PaginatedCourses>({
     queryKey: ["courses", search, page, statusFilter, categoryFilter],

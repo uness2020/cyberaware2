@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Users, BookOpen, CheckCircle, Lock, Brain, Video, FileText } from "lucide-react";
@@ -14,6 +14,102 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { toast } from "sonner";
 import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
 import Link from "next/link";
+
+interface ScenarioStep {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+function InteractiveScenario({ content }: { content: string | null }) {
+  const [steps, setSteps] = useState<ScenarioStep[]>([]);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
+
+  useEffect(() => {
+    if (!content) return;
+    try {
+      const parsed = JSON.parse(content);
+      if (Array.isArray(parsed)) setSteps(parsed);
+    } catch {
+      setSteps([{ question: content, options: ["Continue"], correctIndex: 0, explanation: "" }]);
+    }
+  }, [content]);
+
+  if (steps.length === 0) return null;
+
+  if (finished) {
+    return (
+      <Card>
+        <CardContent className="pt-6 text-center space-y-4">
+          <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
+          <h3 className="text-xl font-bold">Scenario Complete!</h3>
+          <p className="text-muted-foreground">Score: {score}/{steps.length} ({Math.round((score / steps.length) * 100)}%)</p>
+          <Button onClick={() => { setCurrentStep(0); setSelected(null); setShowExplanation(false); setScore(0); setFinished(false); }}>
+            Restart Scenario
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const step = steps[currentStep];
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base">Step {currentStep + 1} of {steps.length}</CardTitle>
+          <Badge variant="outline">Score: {score}</Badge>
+        </div>
+        <Progress value={((currentStep) / steps.length) * 100} />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="font-medium text-lg">{step.question}</p>
+        <div className="space-y-2">
+          {step.options.map((option, i) => (
+            <button
+              key={i}
+              onClick={() => { if (!showExplanation) { setSelected(i); setShowExplanation(true); if (i === step.correctIndex) setScore((s) => s + 1); } }}
+              className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                showExplanation && i === step.correctIndex
+                  ? "border-green-500 bg-green-500/10"
+                  : showExplanation && i === selected && i !== step.correctIndex
+                  ? "border-destructive bg-destructive/10"
+                  : "border-white/[0.08] hover:bg-white/[0.04]"
+              }`}
+              disabled={showExplanation}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        {showExplanation && step.explanation && (
+          <div className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+            <p className="text-sm text-muted-foreground">{step.explanation}</p>
+          </div>
+        )}
+        {showExplanation && (
+          <Button onClick={() => {
+            setSelected(null);
+            setShowExplanation(false);
+            if (currentStep + 1 < steps.length) {
+              setCurrentStep((s) => s + 1);
+            } else {
+              setFinished(true);
+            }
+          }} className="w-full">
+            {currentStep + 1 < steps.length ? "Next Step" : "Finish"}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 interface CourseDetail {
   id: string;
@@ -40,6 +136,7 @@ interface Enrollment {
   id: string;
   status: string;
   progress: number;
+  videoPosition: number;
   startedAt: string;
   lastAccessedAt: string;
   completedAt: string | null;
@@ -260,13 +357,37 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
                 <Video className="h-5 w-5" /> Video Content
               </h3>
               <div className="aspect-video rounded-lg overflow-hidden border">
-                <iframe
+                <video
                   src={course.videoUrl}
                   className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
+                  controls
+                  onLoadedMetadata={(e) => {
+                    const pos = myEnrollment?.videoPosition || 0;
+                    if (pos > 0 && e.currentTarget.duration > pos) {
+                      e.currentTarget.currentTime = pos;
+                    }
+                  }}
+                  onTimeUpdate={(e) => {
+                    const target = e.currentTarget;
+                    if (target.currentTime > 0 && Math.floor(target.currentTime) % 10 === 0) {
+                      fetch(`/api/courses/${courseId}/progress`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ videoPosition: target.currentTime }),
+                      });
+                    }
+                  }}
                 />
               </div>
+            </div>
+          )}
+
+          {course.contentType === "INTERACTIVE" && (
+            <div>
+              <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <Brain className="h-5 w-5" /> Interactive Scenario
+              </h3>
+              <InteractiveScenario content={course.content} />
             </div>
           )}
 

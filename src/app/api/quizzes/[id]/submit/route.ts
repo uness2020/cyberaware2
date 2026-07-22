@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { quizService } from "@/services/quiz.service";
 import { validateRequest, submitQuizSchema } from "@/lib/validation";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(
   request: NextRequest,
@@ -21,6 +22,20 @@ export async function POST(
         { success: false, error: validation.error.issues[0].message },
         { status: 400 }
       );
+    }
+
+    if (validation.data.startedAt) {
+      const quiz = await prisma.quiz.findUnique({ where: { id }, select: { timeLimitMinutes: true } });
+      if (quiz?.timeLimitMinutes) {
+        const elapsedMs = Date.now() - validation.data.startedAt;
+        const limitMs = quiz.timeLimitMinutes * 60 * 1000;
+        if (elapsedMs > limitMs + 30000) {
+          return NextResponse.json(
+            { success: false, error: "Time limit exceeded" },
+            { status: 400 }
+          );
+        }
+      }
     }
 
     const answers: Record<string, string> = validation.data.answers;

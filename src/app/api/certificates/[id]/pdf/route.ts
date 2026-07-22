@@ -13,11 +13,35 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const cert = await prisma.certificate.findFirst({
       where: { OR: [{ id }, { certificateId: id }, { verificationCode: id }] },
       include: {
-        user: { select: { firstName: true, lastName: true, email: true } },
+        user: {
+          select: {
+            firstName: true, lastName: true, email: true,
+            tenant: { include: { companySettings: true } },
+          },
+        },
         course: { select: { title: true, difficulty: true, estimatedMinutes: true } },
       },
     });
     if (!cert) return NextResponse.json({ success: false, error: "Certificate not found" }, { status: 404 });
+
+    const companySettings = Array.isArray(cert.user.tenant?.companySettings)
+      ? cert.user.tenant?.companySettings[0]
+      : cert.user.tenant?.companySettings;
+    const companyName = companySettings?.companyName || "CyberAware";
+    const logoUrl = companySettings?.logoUrl;
+
+    let logoBuffer: Buffer | null = null;
+    if (logoUrl) {
+      try {
+        const logoRes = await fetch(logoUrl);
+        if (logoRes.ok) {
+          const arrayBuffer = await logoRes.arrayBuffer();
+          logoBuffer = Buffer.from(arrayBuffer);
+        }
+      } catch {
+        // skip logo if fetch fails
+      }
+    }
 
     const qrData = `Verify: ${cert.verificationCode} | Course: ${cert.course.title} | User: ${cert.user.firstName} ${cert.user.lastName}`;
     const qrBuffer = await QRCode.toBuffer(qrData, { width: 120, margin: 1 });
@@ -37,8 +61,14 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     doc.rect(36, 36, doc.page.width - 72, doc.page.height - 72).lineWidth(0.5).stroke("#e4e4e7");
 
     // Header
-    doc.fontSize(28).font("Helvetica-Bold").text("CyberAware", 50, 70, { align: "center" });
-    doc.fontSize(10).font("Helvetica").fillColor("#888888").text("CERTIFICATE OF COMPLETION", 50, 105, { align: "center", characterSpacing: 3 });
+    if (logoBuffer) {
+      doc.image(logoBuffer, doc.page.width / 2 - 40, 55, { width: 80, height: 80 });
+      doc.fontSize(22).font("Helvetica-Bold").text(companyName, 50, 140, { align: "center" });
+    } else {
+      doc.fontSize(28).font("Helvetica-Bold").text(companyName, 50, 70, { align: "center" });
+    }
+    const headerBottomY = logoBuffer ? 165 : 105;
+    doc.fontSize(10).font("Helvetica").fillColor("#888888").text("CERTIFICATE OF COMPLETION", 50, headerBottomY, { align: "center", characterSpacing: 3 });
 
     // Divider line
     doc.moveTo(doc.page.width / 2 - 100, 125).lineTo(doc.page.width / 2 + 100, 125).lineWidth(0.5).stroke("#cccccc");
@@ -69,7 +99,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     // Footer signatures
     const footerY = doc.page.height - 100;
     doc.moveTo(70, footerY).lineTo(210, footerY).lineWidth(0.5).stroke("#cccccc");
-    doc.fontSize(8).fillColor("#3f3f46").font("Helvetica").text("CyberAware Platform", 70, footerY + 5, { width: 140, align: "center" });
+    doc.fontSize(8).fillColor("#3f3f46").font("Helvetica").text(`${companyName} Platform`, 70, footerY + 5, { width: 140, align: "center" });
     doc.fontSize(7).fillColor("#aaaaaa").text("ISSUING AUTHORITY", 70, footerY + 16, { width: 140, align: "center" });
 
     doc.moveTo(250, footerY).lineTo(390, footerY).lineWidth(0.5).stroke("#cccccc");

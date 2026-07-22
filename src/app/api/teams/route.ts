@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, description, department, managerId } = body;
+    const { name, description, department, managerId, trainingLevel } = body;
 
     if (!name || !managerId) {
       return NextResponse.json(
@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       name,
       description,
       department,
+      trainingLevel: trainingLevel || "BEGINNER",
       managerId,
       tenantId: user.tenantId,
     });

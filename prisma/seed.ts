@@ -92,7 +92,11 @@ async function main() {
   }));
 
   const managerPermissions = allPermissions
-    .filter((p) => !p.name.includes("delete") || p.name === "teams:delete" || p.name === "courses:delete" || p.name === "categories:delete")
+    .filter((p) => {
+      if (p.name.includes("delete") && p.name !== "teams:delete" && p.name !== "courses:delete" && p.name !== "categories:delete") return false;
+      if (p.name === "courses:write" || p.name === "quizzes:write") return false;
+      return true;
+    })
     .map((p) => ({
       roleId: managerRole.id,
       permissionId: p.id,

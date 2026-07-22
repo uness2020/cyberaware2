@@ -161,6 +161,7 @@ export const updateQuestionSchema = z.object({
 
 export const submitQuizSchema = z.object({
   answers: z.record(z.string(), z.string()),
+  startedAt: z.number().optional(),
 });
 
 export const settingsSchema = z.object({

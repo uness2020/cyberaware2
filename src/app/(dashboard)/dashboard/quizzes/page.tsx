@@ -15,6 +15,7 @@ import {
   Brain,
   Loader2,
   Eye,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,12 +110,16 @@ export default function QuizzesPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [importQuizId, setImportQuizId] = useState("");
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importResult, setImportResult] = useState<{ imported: number; errors: { row: number; error: string }[]; total: number } | null>(null);
 
   useState(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
   });
 
-  const canWrite = userRole === "ADMIN" || userRole === "MANAGER";
+  const canWrite = userRole === "ADMIN";
 
   const { data: quizzes, isLoading } = useQuery<PaginatedQuizzes>({
     queryKey: ["quizzes", search, page, statusFilter],
@@ -215,6 +220,29 @@ export default function QuizzesPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const importMutation = useMutation({
+    mutationFn: async () => {
+      if (!importFile || !importQuizId) throw new Error("Select a quiz and file");
+      const formData = new FormData();
+      formData.append("file", importFile);
+      const res = await fetch(`/api/quizzes/${importQuizId}/questions/import`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Import failed");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setImportResult(data.data);
+      queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      toast.success(`Imported ${data.data.imported} questions`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   function openEdit(quiz: Quiz) {
     setSelectedQuiz(quiz);
     resetEdit({
@@ -238,10 +266,16 @@ export default function QuizzesPage() {
           <p className="text-muted-foreground">Manage quizzes and assessments</p>
         </div>
         {canWrite && (
-          <Button onClick={() => setIsCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Quiz
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => { setIsImportOpen(true); setImportResult(null); setImportFile(null); setImportQuizId(""); }}>
+              <Upload className="mr-2 h-4 w-4" />
+              Import CSV
+            </Button>
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Quiz
+            </Button>
+          </div>
         )}
       </div>
 
@@ -500,6 +534,60 @@ export default function QuizzesPage() {
               Delete
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Import Questions from CSV</DialogTitle>
+            <DialogDescription>
+              Upload a CSV file with columns: question_text, type, choices (pipe-separated), correct_answer, explanation_text
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Select Quiz</Label>
+              <select
+                value={importQuizId}
+                onChange={(e) => setImportQuizId(e.target.value)}
+                className="w-full p-2 rounded-lg border border-white/[0.08] bg-white/[0.02] text-sm"
+              >
+                <option value="">Choose a quiz...</option>
+                {quizzes?.items.map((q) => (
+                  <option key={q.id} value={q.id}>{q.title}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label>CSV File</Label>
+              <Input
+                type="file"
+                accept=".csv"
+                onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+              />
+            </div>
+            {importResult && (
+              <div className="p-3 rounded-lg bg-white/[0.03] border border-white/[0.06] space-y-1">
+                <p className="text-sm font-medium">Import Complete: {importResult.imported}/{importResult.total} questions imported</p>
+                {importResult.errors.length > 0 && (
+                  <div className="text-xs text-destructive space-y-1 mt-2">
+                    {importResult.errors.map((err, i) => (
+                      <p key={i}>Row {err.row}: {err.error}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <Button
+              onClick={() => importMutation.mutate()}
+              disabled={!importQuizId || !importFile || importMutation.isPending}
+              className="w-full"
+            >
+              {importMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Import Questions
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

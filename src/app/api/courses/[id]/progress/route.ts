@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { courseService } from "@/services/course.service";
 import { certificateService } from "@/services/certificate.service";
+import { prisma } from "@/lib/prisma";
 
 export async function PUT(
   request: NextRequest,
@@ -16,21 +17,30 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
 
-    if (typeof body.progress !== "number" || body.progress < 0 || body.progress > 100) {
+    if (body.progress !== undefined && (typeof body.progress !== "number" || body.progress < 0 || body.progress > 100)) {
       return NextResponse.json(
         { success: false, error: "Progress must be a number between 0 and 100" },
         { status: 400 }
       );
     }
 
-    const enrollment = await courseService.updateProgress(user.id, id, body.progress);
-
-    if (body.progress >= 100) {
-      try {
-        await certificateService.generateForCompletion(user.id, id);
-      } catch {
-        // non-blocking
+    let enrollment;
+    if (body.progress !== undefined) {
+      enrollment = await courseService.updateProgress(user.id, id, body.progress);
+      if (body.progress >= 100) {
+        try {
+          await certificateService.generateForCompletion(user.id, id);
+        } catch {
+          // non-blocking
+        }
       }
+    }
+
+    if (typeof body.videoPosition === "number") {
+      enrollment = await prisma.courseEnrollment.update({
+        where: { userId_courseId: { userId: user.id, courseId: id } },
+        data: { videoPosition: body.videoPosition },
+      });
     }
 
     return NextResponse.json({ success: true, data: enrollment });

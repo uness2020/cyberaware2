@@ -12,6 +12,7 @@ export class TeamService {
     name: string;
     description?: string;
     department?: string;
+    trainingLevel?: string;
     managerId: string;
     createdBy?: string;
     tenantId: string;
@@ -20,6 +21,7 @@ export class TeamService {
       name: data.name,
       description: data.description,
       department: data.department,
+      trainingLevel: data.trainingLevel || "BEGINNER",
       manager: { connect: { id: data.managerId } },
       tenant: { connect: { id: data.tenantId } },
     });
@@ -39,6 +41,7 @@ export class TeamService {
     name?: string;
     description?: string;
     department?: string;
+    trainingLevel?: string;
     managerId?: string;
   }, updatedBy?: string) {
     const team = await teamRepository.findById(id);
@@ -48,6 +51,7 @@ export class TeamService {
     if (data.name) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
     if (data.department !== undefined) updateData.department = data.department;
+    if (data.trainingLevel) updateData.trainingLevel = data.trainingLevel;
     if (data.managerId) updateData.manager = { connect: { id: data.managerId } };
 
     const updated = await teamRepository.update(id, updateData);

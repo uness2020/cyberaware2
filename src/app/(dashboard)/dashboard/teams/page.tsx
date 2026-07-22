@@ -62,6 +62,7 @@ const teamSchema = z.object({
   name: z.string().min(1, "Team name is required"),
   description: z.string().optional(),
   department: z.string().optional(),
+  trainingLevel: z.string().optional(),
   managerId: z.string().min(1, "Manager is required"),
 });
 
@@ -72,6 +73,7 @@ interface Team {
   name: string;
   description: string | null;
   department: string | null;
+  trainingLevel: string;
   createdAt: string;
   manager: {
     id: string;
@@ -309,12 +311,14 @@ export default function TeamsPage() {
           name: selectedTeam.name,
           description: selectedTeam.description || "",
           department: selectedTeam.department || "",
+          trainingLevel: selectedTeam.trainingLevel || "BEGINNER",
           managerId: selectedTeam.manager.id,
         }
       : {
           name: "",
           description: "",
           department: "",
+          trainingLevel: "BEGINNER",
           managerId: "",
         },
   });
@@ -412,6 +416,9 @@ export default function TeamsPage() {
                       </div>
                     </TableCell>
                     <TableCell>{team.department || "-"}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{team.trainingLevel || "BEGINNER"}</Badge>
+                    </TableCell>
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger>
@@ -536,6 +543,19 @@ export default function TeamsPage() {
               <Input id="department" {...register("department")} />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="trainingLevel">Default Training Level</Label>
+              <Select {...register("trainingLevel")} defaultValue="BEGINNER">
+                <SelectTrigger>
+                  <SelectValue placeholder="Select level" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BEGINNER">Beginner</SelectItem>
+                  <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
+                  <SelectItem value="ADVANCED">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="managerId">Manager</Label>
               <Select {...register("managerId")}>
                 <SelectTrigger>
@@ -607,6 +627,19 @@ export default function TeamsPage() {
             <div className="space-y-2">
               <Label htmlFor="edit-department">Department</Label>
               <Input id="edit-department" {...editForm.register("department")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-trainingLevel">Default Training Level</Label>
+              <Select {...editForm.register("trainingLevel")}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select level" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BEGINNER">Beginner</SelectItem>
+                  <SelectItem value="INTERMEDIATE">Intermediate</SelectItem>
+                  <SelectItem value="ADVANCED">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-managerId">Manager</Label>
