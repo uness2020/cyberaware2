@@ -1,4 +1,4 @@
-export type { User, Role, Permission, Team, UserTeam, Session, RefreshToken, Activity, CompanySettings, Category, Course, CourseEnrollment, Quiz, Question, QuizAttempt, Notification, Tenant, ChatConversation, ChatMessage, Badge, UserBadge, UserXP, DailyChallenge, UserDailyChallenge, UserWeeklyGoal, LearningGoal, LearningPath, LearningPathItem, LearningAnalytics, Certificate, CourseVersion, ScheduledNotification, ReportJob, SearchIndex, TwoFactorSecret, LoginHistory, DeviceSession } from "@prisma/client";
+export type { User, Role, Permission, Team, UserTeam, Session, RefreshToken, Activity, CompanySettings, Category, Course, CourseEnrollment, Quiz, Question, QuizAttempt, Notification, Tenant, ChatConversation, ChatMessage, Badge, UserBadge, UserXP, DailyChallenge, UserDailyChallenge, UserWeeklyGoal, LearningGoal, LearningPath, LearningPathItem, LearningAnalytics, Certificate, CourseVersion, ScheduledNotification, ReportJob, TwoFactorSecret, LoginHistory, DeviceSession } from "@prisma/client";
 
 export type UserRoleName = "USER" | "MANAGER" | "ADMIN";
 

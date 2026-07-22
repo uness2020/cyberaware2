@@ -68,6 +68,16 @@ export class ScheduledNotificationService {
     }
     return { processed, total: pending.length };
   }
+
+  async processAllPending() {
+    const tenants = await prisma.tenant.findMany({ select: { id: true } });
+    let totalProcessed = 0;
+    for (const tenant of tenants) {
+      const result = await this.processPending(tenant.id);
+      totalProcessed += result.processed;
+    }
+    return { processed: totalProcessed };
+  }
 }
 
 export const scheduledNotificationService = new ScheduledNotificationService();

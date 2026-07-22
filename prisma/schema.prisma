@@ -654,28 +654,6 @@ model ReportJob {
   @@index([status])
 }
 
-// ========== Phase 2: Search Index ==========
-
-model SearchIndex {
-  id        String   @id @default(uuid())
-  entityType String
-  entityId  String
-  title     String
-  body      String?
-  tags      String?
-  rank      Float    @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-
-  @@unique([entityType, entityId])
-  @@index([tenantId])
-  @@index([entityType])
-  @@index([rank])
-}
-
 // ========== Phase 2: Security Improvements ==========
 
 model TwoFactorSecret {
