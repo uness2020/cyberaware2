@@ -40,7 +40,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: "If an account exists with this email, you will receive a password reset link.",
-      resetToken,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to process request";

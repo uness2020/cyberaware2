@@ -133,6 +133,10 @@ export class AuthService {
       ipAddress,
     });
 
+    import("@/services/gamification.service").then(({ gamificationService }) =>
+      gamificationService.updateStreak(user.id).catch(() => {})
+    ).catch(() => {});
+
     return {
       user: {
         id: user.id,

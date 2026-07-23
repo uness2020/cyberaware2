@@ -83,6 +83,12 @@ export class DeadlineReminderService {
         });
         totalSent++;
 
+        import("@/services/email.service").then(({ emailService }) => {
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+          const courseUrl = `${baseUrl}/dashboard/courses/${enrollment.course.id}`;
+          return emailService.sendDeadlineReminderEmail(enrollment.user.email, enrollment.course.title, diffDays, courseUrl);
+        }).catch(() => {});
+
         const teamMembership = await prisma.userTeam.findFirst({
           where: { userId: enrollment.user.id },
           include: { team: { select: { managerId: true } } },

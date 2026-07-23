@@ -4,6 +4,14 @@ import { quizAttemptRepository } from "@/repositories/quiz-attempt.repository";
 import { enrollmentRepository } from "@/repositories/enrollment.repository";
 import { userRepository } from "@/repositories/user.repository";
 
+let _gamificationService: any = null;
+async function getGamificationService() {
+  if (!_gamificationService) {
+    _gamificationService = (await import("@/services/gamification.service")).gamificationService;
+  }
+  return _gamificationService;
+}
+
 export class QuizService {
   async getById(id: string) {
     const quiz = await quizRepository.findById(id);
@@ -216,6 +224,27 @@ export class QuizService {
       import("@/services/email.service").then(({ emailService }) =>
         emailService.sendQuizResultEmail(fullUser.email, quiz.title, score, totalPoints, passed).catch(() => {})
       );
+
+      getGamificationService().then(async (gamificationService) => {
+        await gamificationService.awardXP(userId, passed ? 100 : 25, `Quiz ${passed ? "passed" : "attempted"}: ${quiz.title}`);
+        await gamificationService.updateChallengeProgress(userId, "quiz_pass", passed ? 1 : 0);
+        await gamificationService.updateStreak(userId);
+        await gamificationService.updateWeeklyGoalProgress(userId, "quizzes", 1);
+        await gamificationService.checkAndAwardBadges(userId);
+      }).catch(() => {});
+
+      prisma.notification.create({
+        data: {
+          userId,
+          title: `Quiz ${passed ? "Passed!" : "Result"}`,
+          message: `You ${passed ? "passed" : "completed"} "${quiz.title}" with a score of ${percentage}%.`,
+          type: passed ? "SUCCESS" : "INFO",
+        },
+      }).catch(() => {});
+
+      prisma.activity.create({
+        data: { userId, action: "QUIZ_SUBMITTED", details: `Submitted "${quiz.title}" — Score: ${percentage}% (${passed ? "Passed" : "Failed"})`, entityType: "QUIZ", entityId: quizId },
+      }).catch(() => {});
     }
 
     return attempt;

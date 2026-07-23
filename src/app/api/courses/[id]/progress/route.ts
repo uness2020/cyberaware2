@@ -34,6 +34,12 @@ export async function PUT(
           // non-blocking
         }
       }
+
+      import("@/services/gamification.service").then(({ gamificationService }) =>
+        gamificationService.awardXP(user.id, Math.min(Math.round(body.progress / 10), 50), "Course progress update").then(() =>
+          gamificationService.checkAndAwardBadges(user.id)
+        ).catch(() => {})
+      ).catch(() => {});
     }
 
     if (typeof body.videoPosition === "number") {

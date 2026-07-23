@@ -38,7 +38,7 @@ export class CertificateService {
     const certId = `CERT-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const verificationCode = randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
 
-    return prisma.certificate.create({
+    const cert = await prisma.certificate.create({
       data: {
         userId,
         courseId,
@@ -50,6 +50,12 @@ export class CertificateService {
         course: { select: { title: true } },
       },
     });
+
+    prisma.activity.create({
+      data: { userId, action: "CERTIFICATE_GENERATED", details: `Certificate "${certId}" issued for course "${cert.course?.title || courseId}"`, entityType: "CERTIFICATE", entityId: cert.id },
+    }).catch(() => {});
+
+    return cert;
   }
 
   async getAll(tenantId: string, page: number = 1, pageSize: number = 20) {

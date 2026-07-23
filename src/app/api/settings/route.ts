@@ -76,6 +76,10 @@ export async function PUT(request: NextRequest) {
       },
     });
 
+    prisma.activity.create({
+      data: { userId: user.id, action: "SETTINGS_UPDATED", details: "Updated company settings", entityType: "SETTINGS", entityId: settings.id },
+    }).catch(() => {});
+
     return NextResponse.json({ success: true, data: updatedSettings });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update settings";

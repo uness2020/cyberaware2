@@ -33,9 +33,11 @@ export class GamificationService {
         where: { userId },
         data: { level: newLevel },
       });
-
-      await this.checkAndAwardBadges(userId);
     }
+
+    await this.checkAndAwardBadges(userId);
+
+    await this.updateWeeklyGoalProgress(userId, "xp", amount).catch(() => {});
 
     return {
       totalXP: userXP.totalXP + amount,
@@ -117,6 +119,10 @@ export class GamificationService {
     if (badge.xpReward > 0) {
       await this.awardXP(userId, badge.xpReward, `Badge earned: ${badge.name}`);
     }
+
+    prisma.notification.create({
+      data: { userId, title: "Badge Earned!", message: `You earned the "${badge.name}" badge! +${badge.xpReward} XP`, type: "SUCCESS" },
+    }).catch(() => {});
 
     return userBadge;
   }
@@ -269,6 +275,27 @@ export class GamificationService {
     }
 
     return goals;
+  }
+
+  async updateWeeklyGoalProgress(userId: string, type: "courses" | "quizzes" | "xp", increment: number = 1) {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - dayOfWeek);
+    weekStart.setHours(0, 0, 0, 0);
+
+    const titleMap = { courses: "Complete 3 courses", quizzes: "Pass 2 quizzes", xp: "Earn 200 XP" };
+
+    const goal = await prisma.userWeeklyGoal.findFirst({
+      where: { userId, weekStart, title: titleMap[type] },
+    });
+
+    if (goal && goal.progress < goal.target) {
+      await prisma.userWeeklyGoal.update({
+        where: { id: goal.id },
+        data: { progress: { increment } },
+      });
+    }
   }
 
   async updateStreak(userId: string) {

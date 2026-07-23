@@ -49,7 +49,7 @@ export async function PUT(
       );
     }
 
-    const course = await courseService.update(id, validation.data as Record<string, unknown>);
+    const course = await courseService.update(id, { ...validation.data as Record<string, unknown>, updatedById: user.id });
 
     return NextResponse.json({ success: true, data: course });
   } catch (error) {
@@ -74,7 +74,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    await courseService.delete(id);
+    await courseService.delete(id, user.id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -1,6 +1,7 @@
 import { courseRepository } from "@/repositories/course.repository";
 import { enrollmentRepository } from "@/repositories/enrollment.repository";
 import { userRepository } from "@/repositories/user.repository";
+import { prisma } from "@/lib/prisma";
 
 export class CourseService {
   async getById(id: string) {
@@ -25,8 +26,9 @@ export class CourseService {
     deadlineDays?: number | null;
     categoryId?: string | null;
     tenantId: string;
+    createdById?: string;
   }) {
-    return courseRepository.create({
+    const course = await courseRepository.create({
       title: data.title,
       description: data.description,
       content: data.content,
@@ -45,6 +47,14 @@ export class CourseService {
         : undefined,
       tenant: { connect: { id: data.tenantId } },
     });
+
+    if (data.createdById) {
+      prisma.activity.create({
+        data: { userId: data.createdById, action: "COURSE_CREATED", details: `Created course "${data.title}"`, entityType: "COURSE", entityId: course.id },
+      }).catch(() => {});
+    }
+
+    return course;
   }
 
   async update(
@@ -74,12 +84,25 @@ export class CourseService {
         : { disconnect: true };
     }
 
+    if (data.updatedById) {
+      prisma.activity.create({
+        data: { userId: data.updatedById as string, action: "COURSE_UPDATED", details: `Updated course "${course.title}"`, entityType: "COURSE", entityId: id },
+      }).catch(() => {});
+    }
+
     return courseRepository.update(id, updateData);
   }
 
-  async delete(id: string) {
+  async delete(id: string, deletedById?: string) {
     const course = await courseRepository.findById(id);
     if (!course) throw new Error("Course not found");
+
+    if (deletedById) {
+      prisma.activity.create({
+        data: { userId: deletedById, action: "COURSE_DELETED", details: `Deleted course "${course.title}"`, entityType: "COURSE", entityId: id },
+      }).catch(() => {});
+    }
+
     return courseRepository.delete(id);
   }
 
@@ -108,6 +131,20 @@ export class CourseService {
         emailService.sendEnrollmentEmail(fullUser.email, course.title, `${baseUrl}/dashboard/courses/${courseId}`).catch(() => {})
       );
     }
+
+    import("@/services/gamification.service").then(({ gamificationService }) =>
+      gamificationService.awardXP(userId, 25, "Course enrolled").then(() =>
+        gamificationService.updateChallengeProgress(userId, "course_view", 1)
+      ).catch(() => {})
+    );
+
+    prisma.notification.create({
+      data: { userId, title: "Course Enrollment", message: `You have been enrolled in "${course.title}".`, type: "INFO" },
+    }).catch(() => {});
+
+    prisma.activity.create({
+      data: { userId, action: "COURSE_ENROLLED", details: `Enrolled in "${course.title}"`, entityType: "COURSE", entityId: courseId },
+    }).catch(() => {});
 
     return enrollment;
   }

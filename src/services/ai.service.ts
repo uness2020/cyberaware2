@@ -91,11 +91,11 @@ export class AIService {
       },
     });
 
-    await prisma.userXP.upsert({
-      where: { userId },
-      update: { totalXP: { increment: 2 } },
-      create: { userId, totalXP: 2, level: 1 },
-    });
+    import("@/services/gamification.service").then(({ gamificationService }) =>
+      gamificationService.awardXP(userId, 2, "AI chat message").then(() =>
+        gamificationService.updateChallengeProgress(userId, "ai_chat", 1)
+      ).catch(() => {})
+    ).catch(() => {});
 
     return assistantMessage;
   }

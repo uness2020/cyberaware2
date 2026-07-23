@@ -24,9 +24,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     });
     if (!cert) return NextResponse.json({ success: false, error: "Certificate not found" }, { status: 404 });
 
-    const companySettings = Array.isArray(cert.user.tenant?.companySettings)
-      ? cert.user.tenant?.companySettings[0]
-      : cert.user.tenant?.companySettings;
+    const rawSettings = cert.user.tenant?.companySettings;
+    const companySettings = Array.isArray(rawSettings) ? rawSettings[0] : rawSettings;
     const companyName = companySettings?.companyName || "CyberAware";
     const logoUrl = companySettings?.logoUrl;
 
@@ -48,7 +47,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
     const issuedDate = new Date(cert.issuedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-    const doc = new PDFDocument({ size: "A4 landscape", margin: 50 });
+    const doc = new PDFDocument({ size: [841.89, 595.28], margin: 50 });
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
 

@@ -55,11 +55,24 @@ export class ScheduledNotificationService {
   async processPending(tenantId: string) {
     const pending = await this.getPending(tenantId);
     let processed = 0;
+
+    const tenantUsers = await prisma.user.findMany({
+      where: { tenantId, status: "ACTIVE" },
+      select: { id: true },
+    });
+
     for (const notif of pending) {
       try {
-        await prisma.notification.createMany({
-          data: [{ userId: "", title: notif.title, message: notif.message, type: notif.type }],
-        });
+        if (tenantUsers.length > 0) {
+          await prisma.notification.createMany({
+            data: tenantUsers.map((u) => ({
+              userId: u.id,
+              title: notif.title,
+              message: notif.message,
+              type: notif.type,
+            })),
+          });
+        }
         await this.markSent(notif.id);
         processed++;
       } catch {

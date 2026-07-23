@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const course = await courseService.create({ ...validation.data, tenantId: user.tenantId });
+    const course = await courseService.create({ ...validation.data, tenantId: user.tenantId, createdById: user.id });
 
     return NextResponse.json({ success: true, data: course }, { status: 201 });
   } catch (error) {

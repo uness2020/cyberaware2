@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { quizService } from "@/services/quiz.service";
 import { validateRequest, updateQuizSchema } from "@/lib/validation";
 import { requirePermission, requireAnyPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(
   request: NextRequest,
@@ -51,6 +52,10 @@ export async function PUT(
 
     const quiz = await quizService.update(id, validation.data as Record<string, unknown>);
 
+    prisma.activity.create({
+      data: { userId: user.id, action: "QUIZ_UPDATED", details: `Updated quiz "${quiz.title || id}"`, entityType: "QUIZ", entityId: id },
+    }).catch(() => {});
+
     return NextResponse.json({ success: true, data: quiz });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update quiz";
@@ -75,6 +80,10 @@ export async function DELETE(
 
     const { id } = await params;
     await quizService.delete(id);
+
+    prisma.activity.create({
+      data: { userId: user.id, action: "QUIZ_DELETED", details: `Deleted quiz ${id}`, entityType: "QUIZ", entityId: id },
+    }).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (error) {

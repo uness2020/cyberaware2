@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { quizService } from "@/services/quiz.service";
 import { validateRequest, createQuizSchema } from "@/lib/validation";
 import { requireAnyPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,6 +50,10 @@ export async function POST(request: NextRequest) {
     }
 
     const quiz = await quizService.create(validation.data);
+
+    prisma.activity.create({
+      data: { userId: user.id, action: "QUIZ_CREATED", details: `Created quiz "${validation.data.title}"`, entityType: "QUIZ", entityId: quiz.id },
+    }).catch(() => {});
 
     return NextResponse.json({ success: true, data: quiz }, { status: 201 });
   } catch (error) {
