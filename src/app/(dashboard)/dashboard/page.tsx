@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatDistanceToNow } from "date-fns";
 import { getDifficultyLabel, getDifficultyColor } from "@/lib/difficulty";
+import { useTranslation } from "@/lib/i18n";
 
 interface User {
   role: { name: string };
@@ -56,21 +57,22 @@ function getActivityBadge(action: string) {
 
 function AdminDashboard({ data, isLoading }: { data: DashboardData; isLoading: boolean }) {
   const router = useRouter();
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">Admin Dashboard</h2>
-        <p className="text-zinc-400 text-sm mt-1">Platform overview and management</p>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">{t("dashboard.adminTitle")}</h2>
+        <p className="text-zinc-400 text-sm mt-1">{t("dashboard.adminDescription")}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Total Users" value={data.totalUsers ?? 0} icon={Users} description="All registered users" loading={isLoading} color="bg-blue-500/10" />
-        <StatCard title="Active Users" value={data.activeUsers ?? 0} icon={UserCog} description="Currently active" loading={isLoading} color="bg-emerald-500/10" />
-        <StatCard title="Teams" value={data.totalTeams ?? 0} icon={Users} description="Active teams" loading={isLoading} action={{ label: "Manage teams", href: "/dashboard/teams" }} color="bg-purple-500/10" />
-        <StatCard title="Courses" value={data.totalCourses ?? 0} icon={BookOpen} description={`${data.totalQuizzes ?? 0} quizzes`} loading={isLoading} action={{ label: "Manage courses", href: "/dashboard/courses" }} color="bg-yellow-500/10" />
+        <StatCard title={t("dashboard.totalUsers")} value={data.totalUsers ?? 0} icon={Users} description="All registered users" loading={isLoading} color="bg-blue-500/10" />
+        <StatCard title={t("dashboard.activeUsers")} value={data.activeUsers ?? 0} icon={UserCog} description="Currently active" loading={isLoading} color="bg-emerald-500/10" />
+        <StatCard title={t("dashboard.teams")} value={data.totalTeams ?? 0} icon={Users} description="Active teams" loading={isLoading} action={{ label: t("dashboard.manageTeams"), href: "/dashboard/teams" }} color="bg-purple-500/10" />
+        <StatCard title={t("dashboard.totalCourses")} value={data.totalCourses ?? 0} icon={BookOpen} description={`${data.totalQuizzes ?? 0} quizzes`} loading={isLoading} action={{ label: t("dashboard.manageCourses"), href: "/dashboard/courses" }} color="bg-yellow-500/10" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Activity className="h-5 w-5 text-zinc-400" />Recent Activity</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Activity className="h-5 w-5 text-zinc-400" />{t("dashboard.recentActivity")}</CardTitle></CardHeader>
           <CardContent>
             {isLoading ? <div className="space-y-3">{[1,2,3].map((i) => <Skeleton key={i} className="h-12 w-full bg-white/[0.04] rounded-lg" />)}</div>
             : data.recentActivities?.length > 0 ? (
@@ -92,17 +94,17 @@ function AdminDashboard({ data, isLoading }: { data: DashboardData; isLoading: b
           </CardContent>
         </Card>
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><BarChart3 className="h-5 w-5 text-zinc-400" />Quick Actions</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><BarChart3 className="h-5 w-5 text-zinc-400" />{t("dashboard.quickActions")}</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {[
-              { label: "Manage Users", href: "/dashboard/users", icon: Users },
-              { label: "Manage Courses", href: "/dashboard/courses", icon: BookOpen },
-              { label: "View Analytics", href: "/dashboard/analytics", icon: TrendingUp },
-              { label: "Generate Reports", href: "/dashboard/reports", icon: BarChart3 },
+              { labelKey: "nav.users", href: "/dashboard/users", icon: Users },
+              { labelKey: "dashboard.manageCourses", href: "/dashboard/courses", icon: BookOpen },
+              { labelKey: "dashboard.viewAnalytics", href: "/dashboard/analytics", icon: TrendingUp },
+              { labelKey: "dashboard.generateReports", href: "/dashboard/reports", icon: BarChart3 },
             ].map((item) => (
               <button key={item.href} onClick={() => router.push(item.href)} className="w-full flex items-center gap-3 p-3 rounded-lg bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition-colors text-left">
                 <item.icon className="h-4 w-4 text-zinc-400" />
-                <span className="text-sm text-zinc-300">{item.label}</span>
+                <span className="text-sm text-zinc-300">{t(item.labelKey)}</span>
               </button>
             ))}
           </CardContent>
@@ -114,21 +116,22 @@ function AdminDashboard({ data, isLoading }: { data: DashboardData; isLoading: b
 
 function ManagerDashboard({ data, isLoading }: { data: DashboardData; isLoading: boolean }) {
   const router = useRouter();
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">Manager Dashboard</h2>
-        <p className="text-zinc-400 text-sm mt-1">Team overview and your learning progress</p>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">{t("dashboard.managerTitle")}</h2>
+        <p className="text-zinc-400 text-sm mt-1">{t("dashboard.managerDescription")}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Team Members" value={data.memberCount ?? 0} icon={Users} description="In your teams" loading={isLoading} color="bg-blue-500/10" />
-        <StatCard title="Completion Rate" value={`${data.completionRate ?? 0}%`} icon={TrendingUp} description="Team average" loading={isLoading} color="bg-emerald-500/10" />
-        <StatCard title="At Risk" value={data.atRiskCount ?? 0} icon={AlertTriangle} description="Members needing attention" loading={isLoading} color="bg-red-500/10" />
-        <StatCard title="My Courses" value={data.myCourses?.length ?? 0} icon={BookOpen} description="Your enrollments" loading={isLoading} action={{ label: "View courses", href: "/dashboard/my-courses" }} color="bg-purple-500/10" />
+        <StatCard title={t("dashboard.teamMembers")} value={data.memberCount ?? 0} icon={Users} description="In your teams" loading={isLoading} color="bg-blue-500/10" />
+        <StatCard title={t("dashboard.completionRate")} value={`${data.completionRate ?? 0}%`} icon={TrendingUp} description="Team average" loading={isLoading} color="bg-emerald-500/10" />
+        <StatCard title={t("dashboard.atRisk")} value={data.atRiskCount ?? 0} icon={AlertTriangle} description="Members needing attention" loading={isLoading} color="bg-red-500/10" />
+        <StatCard title={t("dashboard.myCourses")} value={data.myCourses?.length ?? 0} icon={BookOpen} description="Your enrollments" loading={isLoading} action={{ label: t("dashboard.viewCourses"), href: "/dashboard/my-courses" }} color="bg-purple-500/10" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><AlertTriangle className="h-5 w-5 text-zinc-400" />At Risk Members</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><AlertTriangle className="h-5 w-5 text-zinc-400" />{t("dashboard.atRiskMembers")}</CardTitle></CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-20 w-full bg-white/[0.04]" />
             : data.atRiskMembers?.length > 0 ? (
@@ -140,11 +143,11 @@ function ManagerDashboard({ data, isLoading }: { data: DashboardData; isLoading:
                   </div>
                 ))}
               </div>
-            ) : <p className="text-sm text-zinc-500 text-center py-8">No at-risk members</p>}
+            ) : <p className="text-sm text-zinc-500 text-center py-8">{t("dashboard.noAtRisk")}</p>}
           </CardContent>
         </Card>
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><BookOpen className="h-5 w-5 text-zinc-400" />My Recent Courses</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><BookOpen className="h-5 w-5 text-zinc-400" />{t("dashboard.myRecentCourses")}</CardTitle></CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-20 w-full bg-white/[0.04]" />
             : data.myCourses?.length > 0 ? (
@@ -169,21 +172,22 @@ function ManagerDashboard({ data, isLoading }: { data: DashboardData; isLoading:
 
 function UserDashboard({ data, isLoading }: { data: DashboardData; isLoading: boolean }) {
   const router = useRouter();
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">My Learning</h2>
-        <p className="text-zinc-400 text-sm mt-1">Track your progress and continue learning</p>
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-100">{t("dashboard.userTitle")}</h2>
+        <p className="text-zinc-400 text-sm mt-1">{t("dashboard.userDescription")}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Enrolled" value={data.totalEnrolled ?? 0} icon={BookOpen} description="Total courses" loading={isLoading} color="bg-blue-500/10" />
-        <StatCard title="Completed" value={data.completedCount ?? 0} icon={CheckCircle} description={`${data.inProgressCount ?? 0} in progress`} loading={isLoading} color="bg-emerald-500/10" />
-        <StatCard title="Avg Progress" value={`${data.avgProgress ?? 0}%`} icon={TrendingUp} description="Across all courses" loading={isLoading} color="bg-purple-500/10" />
-        <StatCard title="Certificates" value={data.certificates ?? 0} icon={Award} description="Earned" loading={isLoading} action={{ label: "View certificates", href: "/dashboard/certificates" }} color="bg-yellow-500/10" />
+        <StatCard title={t("dashboard.enrolled")} value={data.totalEnrolled ?? 0} icon={BookOpen} description="Total courses" loading={isLoading} color="bg-blue-500/10" />
+        <StatCard title={t("dashboard.completed")} value={data.completedCount ?? 0} icon={CheckCircle} description={`${data.inProgressCount ?? 0} in progress`} loading={isLoading} color="bg-emerald-500/10" />
+        <StatCard title={t("dashboard.avgProgress")} value={`${data.avgProgress ?? 0}%`} icon={TrendingUp} description="Across all courses" loading={isLoading} color="bg-purple-500/10" />
+        <StatCard title={t("dashboard.certificates")} value={data.certificates ?? 0} icon={Award} description="Earned" loading={isLoading} action={{ label: t("dashboard.viewCertificates"), href: "/dashboard/certificates" }} color="bg-yellow-500/10" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Play className="h-5 w-5 text-zinc-400" />Continue Learning</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Play className="h-5 w-5 text-zinc-400" />{t("dashboard.continueLearning")}</CardTitle></CardHeader>
           <CardContent>
             {isLoading ? <div className="space-y-3">{[1,2,3].map((i) => <Skeleton key={i} className="h-16 w-full bg-white/[0.04] rounded-lg" />)}</div>
             : data.recentCourses?.length > 0 ? (
@@ -210,16 +214,16 @@ function UserDashboard({ data, isLoading }: { data: DashboardData; isLoading: bo
             ) : (
               <div className="text-center py-8">
                 <BookOpen className="h-12 w-12 text-zinc-600 mx-auto mb-3" />
-                <p className="text-sm text-zinc-500 mb-3">No courses yet</p>
+                <p className="text-sm text-zinc-500 mb-3">{t("dashboard.noCourses")}</p>
                 <Button size="sm" onClick={() => router.push("/dashboard/courses")} className="bg-white/[0.08] hover:bg-white/[0.12] text-zinc-200 border border-white/[0.08]">
-                  Browse Courses
+                  {t("dashboard.browseCourses")}
                 </Button>
               </div>
             )}
           </CardContent>
         </Card>
         <Card className="bg-[#141414] border-white/[0.08]">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Brain className="h-5 w-5 text-zinc-400" />Recent Quiz Results</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-zinc-100"><Brain className="h-5 w-5 text-zinc-400" />{t("dashboard.recentQuizResults")}</CardTitle></CardHeader>
           <CardContent>
             {isLoading ? <div className="space-y-3">{[1,2,3].map((i) => <Skeleton key={i} className="h-12 w-full bg-white/[0.04] rounded-lg" />)}</div>
             : data.recentQuizzes?.length > 0 ? (
@@ -244,7 +248,7 @@ function UserDashboard({ data, isLoading }: { data: DashboardData; isLoading: bo
             ) : (
               <div className="text-center py-8">
                 <Brain className="h-12 w-12 text-zinc-600 mx-auto mb-3" />
-                <p className="text-sm text-zinc-500">No quiz results yet</p>
+                <p className="text-sm text-zinc-500">{t("dashboard.noQuizResults")}</p>
               </div>
             )}
           </CardContent>

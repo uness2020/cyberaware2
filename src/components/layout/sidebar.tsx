@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import {
   LayoutDashboard,
   Users,
@@ -46,7 +47,7 @@ interface SidebarProps {
 }
 
 interface NavItem {
-  title: string;
+  titleKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   roles: string[];
@@ -54,121 +55,121 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   {
-    title: "Dashboard",
+    titleKey: "nav.dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Courses",
+    titleKey: "nav.courses",
     href: "/dashboard/courses",
     icon: BookOpen,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Quizzes",
+    titleKey: "nav.quizzes",
     href: "/dashboard/quizzes",
     icon: Brain,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "My Courses",
+    titleKey: "nav.myCourses",
     href: "/dashboard/my-courses",
     icon: GraduationCap,
     roles: ["USER"],
   },
   {
-    title: "My Quizzes",
+    titleKey: "nav.myQuizzes",
     href: "/dashboard/my-quizzes",
     icon: ClipboardCheck,
     roles: ["USER"],
   },
   {
-    title: "Training History",
+    titleKey: "nav.trainingHistory",
     href: "/dashboard/training-history",
     icon: Clock,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Leaderboard",
+    titleKey: "nav.leaderboard",
     href: "/dashboard/leaderboard",
     icon: Trophy,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Learning Paths",
+    titleKey: "nav.learningPaths",
     href: "/dashboard/learning-paths",
     icon: Route,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Certificates",
+    titleKey: "nav.certificates",
     href: "/dashboard/certificates",
     icon: Award,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Analytics",
+    titleKey: "nav.analytics",
     href: "/dashboard/analytics",
     icon: BarChart3,
     roles: ["MANAGER", "ADMIN"],
   },
   {
-    title: "Reports",
+    titleKey: "nav.reports",
     href: "/dashboard/reports",
     icon: FileText,
     roles: ["MANAGER", "ADMIN"],
   },
   {
-    title: "Versions",
+    titleKey: "nav.courseVersions",
     href: "/dashboard/course-versions",
     icon: History,
     roles: ["ADMIN"],
   },
   {
-    title: "Audit Log",
+    titleKey: "nav.audit",
     href: "/dashboard/audit",
     icon: History,
     roles: ["ADMIN"],
   },
   {
-    title: "Security",
+    titleKey: "nav.security",
     href: "/dashboard/security",
     icon: Lock,
     roles: ["ADMIN"],
   },
   {
-    title: "Scheduled",
+    titleKey: "nav.scheduledNotifications",
     href: "/dashboard/notifications/scheduled",
     icon: Bell,
     roles: ["ADMIN"],
   },
   {
-    title: "Categories",
+    titleKey: "nav.categories",
     href: "/dashboard/categories",
     icon: FolderOpen,
     roles: ["MANAGER", "ADMIN"],
   },
   {
-    title: "Users",
+    titleKey: "nav.users",
     href: "/dashboard/users",
     icon: Users,
     roles: ["ADMIN"],
   },
   {
-    title: "Teams",
+    titleKey: "nav.teams",
     href: "/dashboard/teams",
     icon: UserCog,
     roles: ["ADMIN", "MANAGER"],
   },
   {
-    title: "My Profile",
+    titleKey: "nav.profile",
     href: "/dashboard/profile",
     icon: Shield,
     roles: ["USER", "MANAGER", "ADMIN"],
   },
   {
-    title: "Settings",
+    titleKey: "nav.settings",
     href: "/dashboard/settings",
     icon: Settings,
     roles: ["ADMIN"],
@@ -187,6 +188,7 @@ function SidebarNav({
   onNavClick?: () => void;
 }) {
   const pathname = usePathname();
+  const { t } = useTranslation();
 
   const filteredNavItems = navItems.filter((item) =>
     item.roles.includes(user.role.name)
@@ -210,6 +212,7 @@ function SidebarNav({
           {filteredNavItems.map((item) => {
             const isActive = pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const title = t(item.titleKey);
             return (
               <Link
                 key={item.href}
@@ -220,11 +223,11 @@ function SidebarNav({
                     ? "bg-white/[0.06] text-zinc-100"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]"
                 )}
-                title={collapsed ? item.title : undefined}
+                title={collapsed ? title : undefined}
                 onClick={onNavClick}
               >
                 <item.icon className={cn("h-4 w-4 flex-shrink-0", isActive && "text-zinc-100")} />
-                {!collapsed && <span>{item.title}</span>}
+                {!collapsed && <span>{title}</span>}
               </Link>
             );
           })}

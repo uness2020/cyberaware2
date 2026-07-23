@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -91,6 +92,7 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const { t } = useTranslation();
 
   const { data: profile, isLoading } = useQuery<UserProfile>({
     queryKey: ["profile"],
@@ -196,17 +198,17 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">My Profile</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t("profile.title")}</h2>
         <p className="text-muted-foreground">
-          Manage your personal information and security settings
+          {t("profile.description")}
         </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Personal Information</CardTitle>
-            <CardDescription>Update your personal details</CardDescription>
+            <CardTitle>{t("profile.personalInfo")}</CardTitle>
+            <CardDescription>{t("profile.personalInfoDescription")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleProfileSubmit(onProfileSubmit)} className="space-y-4">
@@ -233,14 +235,14 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="firstName">{t("profile.firstName")}</Label>
                   <Input id="firstName" {...registerProfile("firstName")} />
                   {profileErrors.firstName && (
                     <p className="text-sm text-destructive">{profileErrors.firstName.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName">{t("profile.lastName")}</Label>
                   <Input id="lastName" {...registerProfile("lastName")} />
                   {profileErrors.lastName && (
                     <p className="text-sm text-destructive">{profileErrors.lastName.message}</p>
@@ -249,17 +251,17 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">{t("profile.phone")}</Label>
                 <Input id="phone" {...registerProfile("phone")} />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="jobTitle">Job Title</Label>
+                <Label htmlFor="jobTitle">{t("profile.jobTitle")}</Label>
                 <Input id="jobTitle" {...registerProfile("jobTitle")} />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
+                <Label htmlFor="department">{t("profile.department")}</Label>
                 <Input id="department" {...registerProfile("department")} />
               </div>
 
@@ -272,7 +274,7 @@ export default function ProfilePage() {
                 ) : (
                   <>
                     <Save className="mr-2 h-4 w-4" />
-                    Save Changes
+                    {t("profile.saveChanges")}
                   </>
                 )}
               </Button>
@@ -285,14 +287,14 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="h-5 w-5" />
-                Security
+                {t("profile.security")}
               </CardTitle>
-              <CardDescription>Manage your password and security settings</CardDescription>
+              <CardDescription>{t("profile.securityDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handlePasswordSubmit(onPasswordSubmit)} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Current Password</Label>
+                  <Label htmlFor="currentPassword">{t("profile.currentPassword")}</Label>
                   <Input id="currentPassword" type="password" {...registerPassword("currentPassword")} />
                   {passwordErrors.currentPassword && (
                     <p className="text-sm text-destructive">{passwordErrors.currentPassword.message}</p>
@@ -300,7 +302,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
+                  <Label htmlFor="newPassword">{t("profile.newPassword")}</Label>
                   <Input id="newPassword" type="password" {...registerPassword("newPassword")} />
                   {passwordErrors.newPassword && (
                     <p className="text-sm text-destructive">{passwordErrors.newPassword.message}</p>
@@ -308,7 +310,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                  <Label htmlFor="confirmPassword">{t("profile.confirmNewPassword")}</Label>
                   <Input id="confirmPassword" type="password" {...registerPassword("confirmPassword")} />
                   {passwordErrors.confirmPassword && (
                     <p className="text-sm text-destructive">{passwordErrors.confirmPassword.message}</p>
@@ -321,8 +323,8 @@ export default function ProfilePage() {
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Changing...
                     </>
-                  ) : (
-                    "Change Password"
+                   ) : (
+                    t("profile.changePassword")
                   )}
                 </Button>
               </form>
@@ -331,8 +333,8 @@ export default function ProfilePage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Training Level</CardTitle>
-              <CardDescription>Your current cybersecurity training level</CardDescription>
+              <CardTitle>{t("profile.trainingLevel")}</CardTitle>
+              <CardDescription>{t("profile.trainingLevelDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -347,26 +349,26 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5" />
-                Global Score
+                {t("profile.globalScore")}
               </CardTitle>
-              <CardDescription>Your experience points and progress</CardDescription>
+              <CardDescription>{t("profile.globalScoreDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
                 <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
                   <Zap className="h-5 w-5 text-yellow-500" />
                   <span className="text-2xl font-bold">{profile.userXP?.level ?? 1}</span>
-                  <span className="text-xs text-muted-foreground">Level</span>
+                  <span className="text-xs text-muted-foreground">{t("profile.level")}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
                   <TrendingUp className="h-5 w-5 text-blue-500" />
                   <span className="text-2xl font-bold">{profile.userXP?.totalXP ?? 0}</span>
-                  <span className="text-xs text-muted-foreground">Total XP</span>
+                  <span className="text-xs text-muted-foreground">{t("profile.totalXP")}</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-4">
                   <Flame className="h-5 w-5 text-orange-500" />
                   <span className="text-2xl font-bold">{profile.userXP?.streak ?? 0}</span>
-                  <span className="text-xs text-muted-foreground">Streak</span>
+                  <span className="text-xs text-muted-foreground">{t("profile.streak")}</span>
                 </div>
               </div>
             </CardContent>
@@ -376,14 +378,14 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Award className="h-5 w-5" />
-                Badges Earned
+                {t("profile.badgesEarned")}
               </CardTitle>
-              <CardDescription>Achievements unlocked through learning</CardDescription>
+              <CardDescription>{t("profile.badgesDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               {profile.userBadges.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No badges yet. Start learning to earn your first badge!
+                  {t("profile.noBadges")}
                 </p>
               ) : (
                 <>
@@ -424,14 +426,14 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                Certifications
+                {t("profile.certifications")}
               </CardTitle>
-              <CardDescription>Courses you have completed and certified</CardDescription>
+              <CardDescription>{t("profile.certificationsDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               {profile.certificates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No certifications yet. Complete courses to earn certificates!
+                  {t("profile.noCertifications")}
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -460,19 +462,19 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
-                Last Login
+                {t("profile.lastLogin")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 {profile.lastLoginAt
                   ? `Last login was ${new Date(profile.lastLoginAt).toLocaleString()}`
-                  : "No previous login recorded"}
+                  : t("profile.noPreviousLogin")}
               </p>
               <Link href="/dashboard/training-history">
                 <Button variant="outline" className="mt-3 w-full">
                   <Clock className="mr-2 h-4 w-4" />
-                  View Training History
+                  {t("profile.viewTrainingHistory")}
                 </Button>
               </Link>
             </CardContent>
@@ -482,16 +484,16 @@ export default function ProfilePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Bell className="h-5 w-5" />
-                Notification Preferences
+                {t("profile.notificationPreferences")}
               </CardTitle>
-              <CardDescription>Manage your notification settings</CardDescription>
+              <CardDescription>{t("profile.notificationPreferencesDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">Email Notifications</p>
-                    <p className="text-xs text-muted-foreground">Receive email updates about courses and deadlines</p>
+                    <p className="text-sm font-medium">{t("profile.emailNotifications")}</p>
+                    <p className="text-xs text-muted-foreground">{t("profile.emailNotificationsHint")}</p>
                   </div>
                   <Switch
                     checked={profile.notifyEmail}
@@ -511,8 +513,8 @@ export default function ProfilePage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">Deadline Reminders</p>
-                    <p className="text-xs text-muted-foreground">Get notified before course deadlines</p>
+                    <p className="text-sm font-medium">{t("profile.deadlineReminders")}</p>
+                    <p className="text-xs text-muted-foreground">{t("profile.deadlineRemindersHint")}</p>
                   </div>
                   <Switch
                     checked={profile.notifyDeadline}
@@ -532,8 +534,8 @@ export default function ProfilePage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">Quiz Results</p>
-                    <p className="text-xs text-muted-foreground">Receive notifications for quiz completions</p>
+                    <p className="text-sm font-medium">{t("profile.quizResults")}</p>
+                    <p className="text-xs text-muted-foreground">{t("profile.quizResultsHint")}</p>
                   </div>
                   <Switch
                     checked={profile.notifyQuizResult}
@@ -553,8 +555,8 @@ export default function ProfilePage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">Frequency</p>
-                    <p className="text-xs text-muted-foreground">How often to receive notifications</p>
+                    <p className="text-sm font-medium">{t("profile.frequency")}</p>
+                    <p className="text-xs text-muted-foreground">{t("profile.frequencyHint")}</p>
                   </div>
                   <Select
                     value={profile.notifyFrequency || "INSTANT"}
@@ -575,17 +577,17 @@ export default function ProfilePage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="INSTANT">Instant</SelectItem>
-                      <SelectItem value="DAILY_DIGEST">Daily Digest</SelectItem>
-                      <SelectItem value="WEEKLY_DIGEST">Weekly Digest</SelectItem>
+                      <SelectItem value="INSTANT">{t("profile.instant")}</SelectItem>
+                      <SelectItem value="DAILY_DIGEST">{t("profile.dailyDigest")}</SelectItem>
+                      <SelectItem value="WEEKLY_DIGEST">{t("profile.weeklyDigest")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">Channel</p>
-                    <p className="text-xs text-muted-foreground">How you receive notifications</p>
+                    <p className="text-sm font-medium">{t("profile.channel")}</p>
+                    <p className="text-xs text-muted-foreground">{t("profile.channelHint")}</p>
                   </div>
                   <Select
                     value={profile.notifyChannel || "IN_APP"}
@@ -606,9 +608,9 @@ export default function ProfilePage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="IN_APP">In-App</SelectItem>
-                      <SelectItem value="EMAIL">Email</SelectItem>
-                      <SelectItem value="BOTH">Both</SelectItem>
+                      <SelectItem value="IN_APP">{t("profile.inApp")}</SelectItem>
+                      <SelectItem value="EMAIL">{t("profile.email")}</SelectItem>
+                      <SelectItem value="BOTH">{t("profile.both")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

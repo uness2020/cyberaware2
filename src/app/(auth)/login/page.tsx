@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { t } = useTranslation();
 
   const {
     register,
@@ -80,13 +82,13 @@ export default function LoginPage() {
 
         <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
           <CardHeader className="space-y-1 text-center pb-6">
-            <CardTitle className="text-xl font-semibold text-zinc-100">Welcome back</CardTitle>
-            <p className="text-sm text-zinc-400">Sign in to your account to continue</p>
+            <CardTitle className="text-xl font-semibold text-zinc-100">{t("auth.welcomeBack")}</CardTitle>
+            <p className="text-sm text-zinc-400">{t("auth.signInToContinue")}</p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-zinc-300 text-sm">Email</Label>
+                <Label htmlFor="email" className="text-zinc-300 text-sm">{t("auth.email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -102,12 +104,12 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-zinc-300 text-sm">Password</Label>
+                  <Label htmlFor="password" className="text-zinc-300 text-sm">{t("auth.password")}</Label>
                   <Link
                     href="/forgot-password"
                     className="text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
                   >
-                    Forgot password?
+                    {t("auth.forgotPassword")}
                   </Link>
                 </div>
                 <div className="relative">
@@ -147,7 +149,7 @@ export default function LoginPage() {
                   }}
                 />
                 <Label htmlFor="rememberMe" className="text-sm font-normal text-zinc-400 cursor-pointer">
-                  Remember me
+                  {t("auth.rememberMe")}
                 </Label>
               </div>
 
@@ -156,19 +158,19 @@ export default function LoginPage() {
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
                 disabled={isLoading}
               >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  "Sign in"
-                )}
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {t("auth.signingIn")}
+                      </>
+                    ) : (
+                      t("auth.signIn")
+                    )}
               </Button>
             </form>
 
             <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
-              <p className="text-xs text-zinc-500 mb-3">Demo accounts</p>
+              <p className="text-xs text-zinc-500 mb-3">{t("auth.demoAccounts")}</p>
               <div className="space-y-1 text-xs text-zinc-500 font-mono">
                 <p>admin@cyberaware.com / Admin123!</p>
                 <p>manager@cyberaware.com / Manager123!</p>

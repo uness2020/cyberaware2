@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 const settingsSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -45,6 +46,7 @@ interface CompanySettings {
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
+  const { t } = useTranslation();
 
   const { data: settings, isLoading } = useQuery<CompanySettings>({
     queryKey: ["settings"],
@@ -116,9 +118,9 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t("settings.title")}</h2>
         <p className="text-muted-foreground">
-          Manage your organization settings and preferences
+          {t("settings.description")}
         </p>
       </div>
 
@@ -128,13 +130,13 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5" />
-                Company Information
+                {t("settings.companyInfo")}
               </CardTitle>
-              <CardDescription>Basic company details</CardDescription>
+              <CardDescription>{t("settings.companyDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
+                <Label htmlFor="companyName">{t("settings.companyName")}</Label>
                 <Input id="companyName" {...register("companyName")} />
                 {errors.companyName && (
                   <p className="text-sm text-destructive">{errors.companyName.message}</p>
@@ -142,12 +144,12 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="brandName">Brand Name</Label>
+                <Label htmlFor="brandName">{t("settings.brandName")}</Label>
                 <Input id="brandName" {...register("brandName")} placeholder="Optional" />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="supportEmail">Support Email</Label>
+                <Label htmlFor="supportEmail">{t("settings.supportEmail")}</Label>
                 <Input id="supportEmail" type="email" {...register("supportEmail")} placeholder="support@company.com" />
                 {errors.supportEmail && (
                   <p className="text-sm text-destructive">{errors.supportEmail.message}</p>
@@ -160,13 +162,13 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Palette className="h-5 w-5" />
-                Branding
+                {t("settings.branding")}
               </CardTitle>
-              <CardDescription>Customize your brand appearance</CardDescription>
+              <CardDescription>{t("settings.brandingDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="brandColor">Brand Color</Label>
+                <Label htmlFor="brandColor">{t("settings.brandColor")}</Label>
                 <div className="flex gap-2">
                   <Input id="brandColor" {...register("brandColor")} placeholder="#4F46E5" />
                   <div className="w-10 h-10 rounded border bg-primary" />
@@ -176,7 +178,7 @@ export default function SettingsPage() {
               <Separator />
 
               <div className="space-y-2">
-                <Label htmlFor="logoUploadUrl">Logo URL</Label>
+                <Label htmlFor="logoUploadUrl">{t("settings.logoUrl")}</Label>
                 <Input id="logoUploadUrl" {...register("logoUploadUrl")} placeholder="Paste a URL to your logo image" />
                 {watch("logoUploadUrl") ? (
                   <div className="mt-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 flex justify-center">
@@ -196,13 +198,13 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Globe className="h-5 w-5" />
-                Localization
+                {t("settings.localization")}
               </CardTitle>
-              <CardDescription>Language and regional settings</CardDescription>
+              <CardDescription>{t("settings.localizationDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="language">Language</Label>
+                <Label htmlFor="language">{t("settings.language")}</Label>
                 <select
                   id="language"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -222,13 +224,13 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
-                Session & Security
+                {t("settings.sessionSecurity")}
               </CardTitle>
-              <CardDescription>Session and security preferences</CardDescription>
+              <CardDescription>{t("settings.sessionSecurityDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="timezone">Timezone</Label>
+                <Label htmlFor="timezone">{t("settings.timezone")}</Label>
                 <select
                   id="timezone"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -246,7 +248,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="sessionDuration">Session Duration (minutes)</Label>
+                <Label htmlFor="sessionDuration">{t("settings.sessionDuration")}</Label>
                 <Input
                   id="sessionDuration"
                   type="number"
@@ -255,7 +257,7 @@ export default function SettingsPage() {
                   {...register("sessionDuration", { valueAsNumber: true })}
                 />
                 <p className="text-xs text-muted-foreground">
-                  How long users stay logged in (5-1440 minutes)
+                  {t("settings.sessionDurationHint")}
                 </p>
               </div>
             </CardContent>
@@ -266,13 +268,13 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Server className="h-5 w-5" />
-              Platform
+              {t("settings.platform")}
             </CardTitle>
-            <CardDescription>Global platform settings</CardDescription>
+            <CardDescription>{t("settings.platformDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 max-w-md">
             <div className="space-y-2">
-              <Label htmlFor="minPassingScore">Minimum Passing Score</Label>
+              <Label htmlFor="minPassingScore">{t("settings.minPassingScore")}</Label>
               <Input
                 id="minPassingScore"
                 type="number"
@@ -281,7 +283,7 @@ export default function SettingsPage() {
                 {...register("minPassingScore", { valueAsNumber: true })}
               />
               <p className="text-xs text-muted-foreground">
-                Default passing score for quizzes (0-100)
+                {t("settings.minPassingHint")}
               </p>
             </div>
           </CardContent>
@@ -292,12 +294,12 @@ export default function SettingsPage() {
             {isSaving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
+                {t("settings.saving")}
               </>
             ) : (
               <>
                 <Save className="mr-2 h-4 w-4" />
-                Save Settings
+                {t("settings.title")}
               </>
             )}
           </Button>

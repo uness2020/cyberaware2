@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PasswordStrengthMeter } from "@/components/ui/password-strength";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 const resetPasswordSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -28,6 +29,7 @@ export default function ResetPasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  const { t } = useTranslation();
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -46,7 +48,7 @@ export default function ResetPasswordPage() {
 
   async function onSubmit(data: ResetPasswordFormData) {
     if (!token) {
-      toast.error("Invalid reset link");
+      toast.error(t("auth.invalidResetLink"));
       return;
     }
 
@@ -78,9 +80,9 @@ export default function ResetPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] p-4">
             <Card className="w-full max-w-md bg-[#141414] border-white/[0.08]">
           <CardContent className="pt-6 text-center">
-            <p className="text-zinc-400 mb-4 text-sm">Invalid reset link</p>
+            <p className="text-zinc-400 mb-4 text-sm">{t("auth.invalidResetLink")}</p>
             <Link href="/forgot-password" className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
-              Request new link
+              {t("auth.requestNewLink")}
             </Link>
           </CardContent>
         </Card>
@@ -102,24 +104,24 @@ export default function ResetPasswordPage() {
 
         <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
           <CardHeader className="space-y-1 text-center pb-6">
-            <CardTitle className="text-xl font-semibold text-zinc-100">Reset password</CardTitle>
-            <p className="text-sm text-zinc-400">Enter your new password below</p>
+            <CardTitle className="text-xl font-semibold text-zinc-100">{t("auth.resetPassword")}</CardTitle>
+            <p className="text-sm text-zinc-400">{t("auth.enterNewPassword")}</p>
           </CardHeader>
           <CardContent>
             {isSuccess ? (
               <div className="text-center space-y-4">
                 <CheckCircle2 className="h-12 w-12 text-zinc-200 mx-auto" />
                 <p className="text-zinc-400 text-sm">
-                  Your password has been reset successfully.
+                  {t("auth.passwordResetSuccess")}
                 </p>
                 <Button onClick={() => router.push("/login")} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium">
-                  Go to login
+                  {t("auth.goToLogin")}
                 </Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-zinc-300 text-sm">New password</Label>
+                  <Label htmlFor="password" className="text-zinc-300 text-sm">{t("auth.newPassword")}</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -150,7 +152,7 @@ export default function ResetPasswordPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-zinc-300 text-sm">Confirm password</Label>
+                  <Label htmlFor="confirmPassword" className="text-zinc-300 text-sm">{t("auth.confirmNewPassword")}</Label>
                   <Input
                     id="confirmPassword"
                     type="password"
@@ -168,10 +170,10 @@ export default function ResetPasswordPage() {
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Resetting...
+                      {t("auth.resetting")}
                     </>
                   ) : (
-                    "Reset password"
+                    t("auth.resetPassword")
                   )}
                 </Button>
               </form>

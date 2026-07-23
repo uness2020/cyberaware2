@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTranslation } from "@/lib/i18n";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -20,6 +21,7 @@ type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const { t } = useTranslation();
 
   const {
     register,
@@ -59,24 +61,24 @@ export default function ForgotPasswordPage() {
 
         <Card className="bg-[#141414] border-white/[0.08] shadow-2xl">
           <CardHeader className="space-y-1 text-center pb-6">
-            <CardTitle className="text-xl font-semibold text-zinc-100">Forgot password?</CardTitle>
-            <p className="text-sm text-zinc-400">Enter your email and we&apos;ll send you a reset link</p>
+            <CardTitle className="text-xl font-semibold text-zinc-100">{t("auth.forgotPassword")}</CardTitle>
+            <p className="text-sm text-zinc-400">{t("auth.enterEmailForReset")}</p>
           </CardHeader>
           <CardContent>
             {isSuccess ? (
               <div className="text-center space-y-4">
                 <CheckCircle2 className="h-12 w-12 text-zinc-200 mx-auto" />
                 <p className="text-zinc-400 text-sm">
-                  If an account exists with that email, you&apos;ve received a password reset link.
+                  {t("auth.resetSuccessMessage")}
                 </p>
                 <Link href="/login" className="inline-flex items-center justify-center h-10 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] text-sm font-medium text-zinc-300 hover:bg-white/[0.08] transition-colors">
-                  Back to login
+                  {t("auth.backToLogin")}
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-zinc-300 text-sm">Email</Label>
+                  <Label htmlFor="email" className="text-zinc-300 text-sm">{t("auth.email")}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -94,15 +96,15 @@ export default function ForgotPasswordPage() {
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending...
+                      {t("auth.sending")}
                     </>
                   ) : (
-                    "Send reset link"
+                    t("auth.sendResetLink")
                   )}
                 </Button>
 
                 <Link href="/login" className="inline-flex items-center justify-center h-10 w-full text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors">
-                  Back to login
+                  {t("auth.backToLogin")}
                 </Link>
               </form>
             )}

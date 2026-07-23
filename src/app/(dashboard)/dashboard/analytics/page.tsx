@@ -5,7 +5,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, BookOpen, ClipboardCheck, TrendingUp, BarChart3, Building2, AlertTriangle, Sparkles, Loader2, RefreshCw } from "lucide-react";
+import { Users, BookOpen, ClipboardCheck, TrendingUp, BarChart3, Building2, AlertTriangle, Sparkles, Loader2, RefreshCw, Shield, Download } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -56,6 +56,106 @@ const tooltipStyle = {
   contentStyle: { backgroundColor: "#1a1a1a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "#d4d4d8", fontSize: "12px" },
   cursor: { fill: "rgba(255,255,255,0.04)" },
 };
+
+interface RiskAnalysis {
+  users: Array<{
+    userId: string; firstName: string; lastName: string; email: string; department: string | null; teamName: string;
+    riskScore: number; riskLevel: string; factors: string[]; recommendations: string[];
+  }>;
+  teamRisk: { average: number; highest: number; atRiskCount: number; criticalCount: number };
+}
+
+function RiskAnalysisSection() {
+  const { data: riskData, isLoading: riskLoading } = useQuery<RiskAnalysis>({
+    queryKey: ["analytics-risk"],
+    queryFn: async () => { const r = await fetch("/api/analytics/risk"); if (!r.ok) throw new Error("Failed"); const d = await r.json(); return d.data; },
+  });
+
+  const riskColor = (level: string) => {
+    switch (level) {
+      case "CRITICAL": return "bg-red-500/10 text-red-400 border border-red-500/20";
+      case "HIGH": return "bg-orange-500/10 text-orange-400 border border-orange-500/20";
+      case "MEDIUM": return "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20";
+      default: return "bg-green-500/10 text-green-400 border border-green-500/20";
+    }
+  };
+
+  return (
+    <Card className="bg-[#141414] border-white/[0.06]">
+      <CardHeader>
+        <CardTitle className="text-zinc-100 flex items-center gap-2">
+          <Shield className="h-5 w-5 text-blue-400" />
+          Predictive Risk Analysis
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {riskLoading ? (
+          <div className="space-y-3">
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-3/4" />
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-full" />
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-2/3" />
+          </div>
+        ) : riskData ? (
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-4">
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Average Risk</p>
+                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk.average}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Highest Risk</p>
+                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk.highest}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">At Risk</p>
+                <p className="text-xl font-bold text-orange-400">{riskData.teamRisk.atRiskCount}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Critical</p>
+                <p className="text-xl font-bold text-red-400">{riskData.teamRisk.criticalCount}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2 max-h-[400px] overflow-y-auto">
+              {riskData.users.sort((a, b) => b.riskScore - a.riskScore).map((u) => (
+                <div key={u.userId} className="p-4 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <span className="text-sm font-medium text-zinc-200">{u.firstName} {u.lastName}</span>
+                      <span className="text-xs text-zinc-500 ml-2">{u.email}</span>
+                      {u.department && <span className="text-xs text-zinc-500 ml-2">- {u.department}</span>}
+                    </div>
+                    <Badge className={riskColor(u.riskLevel)}>{u.riskLevel} ({u.riskScore})</Badge>
+                  </div>
+                  {u.factors.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-xs text-zinc-500 mb-1">Risk Factors:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {u.factors.map((f, i) => (
+                          <Badge key={i} className="bg-white/[0.04] text-zinc-400 border border-white/[0.06] text-xs">{f}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {u.recommendations.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-xs text-zinc-500 mb-1">Recommendations:</p>
+                      <ul className="list-disc list-inside text-xs text-zinc-400 space-y-1">
+                        {u.recommendations.map((r, i) => <li key={i}>{r}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-zinc-500 text-sm text-center py-4">No risk data available.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function AnalyticsPage() {
   const [narrative, setNarrative] = useState<string>("");
@@ -292,6 +392,10 @@ export default function AnalyticsPage() {
             </CardContent>
           </Card>
         </>
+      )}
+
+      {(adminData || isManager) && (
+        <RiskAnalysisSection />
       )}
     </div>
   );
