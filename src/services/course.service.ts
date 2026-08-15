@@ -146,6 +146,17 @@ export class CourseService {
       data: { userId, action: "COURSE_ENROLLED", details: `Enrolled in "${course.title}"`, entityType: "COURSE", entityId: courseId },
     }).catch(() => {});
 
+    if (fullUser) {
+      import("@/services/webhook.service").then(({ webhookService }) =>
+        webhookService.dispatch(fullUser.tenantId, "COURSE_ASSIGNED", {
+          event: "COURSE_ASSIGNED",
+          title: `New course assigned: ${course.title}`,
+          message: `${fullUser.firstName} ${fullUser.lastName} was enrolled in "${course.title}".`,
+          details: { course: course.title, user: `${fullUser.firstName} ${fullUser.lastName}` },
+        }).catch(() => {})
+      );
+    }
+
     return enrollment;
   }
 

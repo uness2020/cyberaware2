@@ -20,7 +20,8 @@
     "certificates": "Certificats",
     "trainingHistory": "Historique de formation",
     "profile": "Mon profil",
-    "courseVersions": "Versions"
+    "courseVersions": "Versions",
+    "marketplace": "Marketplace"
   },
   "dashboard": {
     "title": "Tableau de bord",

@@ -73,6 +73,11 @@ export async function PUT(request: NextRequest) {
         supportEmail: body.supportEmail,
         minPassingScore: body.minPassingScore,
         logoUploadUrl: body.logoUploadUrl,
+        aiProvider: body.aiProvider ?? undefined,
+        slackWebhookUrl: body.slackWebhookUrl ?? undefined,
+        teamsWebhookUrl: body.teamsWebhookUrl ?? undefined,
+        webhookEnabled: body.webhookEnabled ?? undefined,
+        dataRetentionDays: body.dataRetentionDays ?? undefined,
       },
     });
 

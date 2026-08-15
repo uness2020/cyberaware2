@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { Search as SearchIcon, X, Loader2, BookOpen, Brain, Users, FolderOpen, Trophy } from "lucide-react";
+import { Search as SearchIcon, X, Loader2, BookOpen, Brain, Users, FolderOpen, Trophy, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 interface SearchResult {
@@ -43,6 +43,7 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [nlpMode, setNlpMode] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -76,15 +77,39 @@ export function GlobalSearch() {
   }, [open]);
 
   const { data: results = [], isLoading } = useQuery<SearchResult[]>({
-    queryKey: ["global-search", debouncedQuery],
+    queryKey: ["global-search", debouncedQuery, nlpMode],
     queryFn: async () => {
       if (!debouncedQuery.trim()) return [];
+      if (nlpMode) {
+        const res = await fetch(`/api/search/nlp?q=${encodeURIComponent(debouncedQuery)}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return (data.data?.results || []).map((r: { description: string | null }) => ({
+          ...r,
+          subtitle: r.description || "",
+        }));
+      }
       const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}&types=course,quiz,user,team,category`);
       if (!res.ok) return [];
       const data = await res.json();
-      return data.data || [];
+      return (data.data || []).map((r: { description: string | null }) => ({
+        ...r,
+        subtitle: r.description || "",
+      }));
     },
     enabled: debouncedQuery.length >= 2,
+  });
+
+  const { data: nlpAnswer } = useQuery<{ answer: string | null } | null>({
+    queryKey: ["global-search-answer", debouncedQuery],
+    queryFn: async () => {
+      if (!nlpMode || !debouncedQuery.trim()) return null;
+      const res = await fetch(`/api/search/nlp?q=${encodeURIComponent(debouncedQuery)}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return { answer: data.data?.answer || null };
+    },
+    enabled: nlpMode && debouncedQuery.length >= 2,
   });
 
   const handleSelect = useCallback((result: SearchResult) => {
@@ -122,10 +147,27 @@ export function GlobalSearch() {
                   <X className="h-4 w-4" />
                 </button>
               )}
+              <button
+                onClick={() => setNlpMode((v) => !v)}
+                title="Natural language search (AI)"
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors ${nlpMode ? "bg-primary/20 text-primary" : "text-zinc-500 hover:text-zinc-300"}`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                NLP
+              </button>
               <kbd className="text-[10px] bg-white/[0.06] px-1.5 py-0.5 rounded text-zinc-600 font-mono">ESC</kbd>
             </div>
 
             <div className="max-h-[320px] overflow-y-auto">
+              {nlpMode && nlpAnswer?.answer && (
+                <div className="px-4 py-3 border-b border-white/[0.06] bg-primary/[0.06]">
+                  <p className="text-xs text-zinc-400 mb-1 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    AI answer
+                  </p>
+                  <p className="text-sm text-zinc-200 whitespace-pre-wrap">{nlpAnswer.answer}</p>
+                </div>
+              )}
               {debouncedQuery.length < 2 ? (
                 <div className="px-4 py-8 text-center">
                   <p className="text-zinc-600 text-sm">Type at least 2 characters to search</p>

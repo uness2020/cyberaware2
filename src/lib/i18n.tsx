@@ -18,12 +18,12 @@ const TranslationContext = createContext<TranslationContextValue | null>(null);
 
 const LOCALE_KEY = "cyberaware-locale";
 
-function getNestedValue(obj: Record<string, any>, path: string): string {
+function getNestedValue(obj: Record<string, unknown>, path: string): string {
   const keys = path.split(".");
-  let current: any = obj;
+  let current: unknown = obj;
   for (const key of keys) {
     if (current == null || typeof current !== "object") return path;
-    current = current[key];
+    current = (current as Record<string, unknown>)[key];
   }
   return typeof current === "string" ? current : path;
 }
@@ -34,7 +34,8 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const saved = localStorage.getItem(LOCALE_KEY);
     if (saved && saved in translations) {
-      setLocaleState(saved as Locale);
+      const timer = setTimeout(() => setLocaleState(saved as Locale), 0);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -44,7 +45,7 @@ export function TranslationProvider({ children }: { children: ReactNode }) {
   };
 
   const t = (key: string): string => {
-    return getNestedValue(translations[locale] as Record<string, any>, key);
+    return getNestedValue(translations[locale], key);
   };
 
   return (

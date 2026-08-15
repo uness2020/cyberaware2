@@ -17,6 +17,8 @@ import {
   Eye,
   Archive,
   RotateCcw,
+  Users,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -123,7 +125,11 @@ export default function CoursesPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
+  const [requireTraining, setRequireTraining] = useState(false);
+  const [deadline, setDeadline] = useState("");
 
   useState(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
@@ -157,6 +163,58 @@ export default function CoursesPage() {
       return data.data.items;
     },
   });
+
+  const { data: teams } = useQuery<Array<{ id: string; name: string; department: string | null; _count: { members: number } }>>({
+    queryKey: ["teams", "all"],
+    queryFn: async () => {
+      const res = await fetch("/api/teams?pageSize=100");
+      if (!res.ok) throw new Error("Failed to fetch teams");
+      const data = await res.json();
+      return data.data.items;
+    },
+  });
+
+  const { data: courseAssignments } = useQuery<Array<{ id: string; required: boolean; deadline: string | null; team: { id: string; name: string } }>>({
+    queryKey: ["course-teams", selectedCourse?.id],
+    queryFn: async () => {
+      if (!selectedCourse) return [];
+      const res = await fetch(`/api/courses/${selectedCourse.id}/teams`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.data;
+    },
+    enabled: !!selectedCourse,
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: async ({ action, teamIds, required, deadline }: { action: "assign" | "unassign"; teamIds: string[]; required: boolean; deadline: string }) => {
+      if (!selectedCourse) throw new Error("No course selected");
+      const res = await fetch(`/api/courses/${selectedCourse.id}/teams`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, teamIds, required, deadline: deadline || null }),
+      });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to update team assignment");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course-teams", selectedCourse?.id] });
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course assignment updated");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  function openAssign(course: Course) {
+    setSelectedCourse(course);
+    setSelectedTeamIds([]);
+    setRequireTraining(false);
+    setDeadline("");
+    setIsAssignOpen(true);
+  }
 
   const {
     register,
@@ -443,6 +501,10 @@ export default function CoursesPage() {
                                 <Pencil className="mr-2 h-4 w-4" />
                                 Edit
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openAssign(course)}>
+                                <Users className="mr-2 h-4 w-4" />
+                                Assign to Teams
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => { setSelectedCourse(course); setIsDeleteOpen(true); }}
                                 className="text-destructive"
@@ -713,6 +775,113 @@ export default function CoursesPage() {
               Delete
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAssignOpen} onOpenChange={setIsAssignOpen}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Assign to Teams</DialogTitle>
+            <DialogDescription>
+              Assign &quot;{selectedCourse?.title}&quot; to teams. All team members are enrolled immediately.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Teams</Label>
+              {teams && teams.length > 0 ? (
+                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] max-h-48 overflow-y-auto">
+                  {teams.map((team) => {
+                    const isAssigned = courseAssignments?.some((a) => a.team.id === team.id);
+                    const isSelected = selectedTeamIds.includes(team.id);
+                    return (
+                      <div
+                        key={team.id}
+                        className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.03]"
+                        onClick={() => {
+                          setSelectedTeamIds((prev) =>
+                            isSelected ? prev.filter((id) => id !== team.id) : [...prev, team.id]
+                          );
+                        }}
+                      >
+                        <div>
+                          <p className="text-sm font-medium">{team.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {team.department || "No department"} · {team._count.members} members
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isAssigned && <Badge variant="outline" className="text-xs">Assigned</Badge>}
+                          <div className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? "bg-primary border-primary" : "border-input"}`}>
+                            {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No teams available. Create a team first.</p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                id="requireTraining"
+                type="checkbox"
+                className="h-4 w-4 rounded border-input"
+                checked={requireTraining}
+                onChange={(e) => setRequireTraining(e.target.checked)}
+              />
+              <Label htmlFor="requireTraining">Mark as required training</Label>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="deadline">Deadline (optional)</Label>
+              <Input
+                id="deadline"
+                type="datetime-local"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+              />
+            </div>
+
+            {courseAssignments && courseAssignments.length > 0 && (
+              <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3">
+                <p className="text-xs font-medium mb-2 text-muted-foreground">Currently assigned to</p>
+                <div className="flex flex-wrap gap-2">
+                  {courseAssignments.map((a) => (
+                    <Badge key={a.id} variant="secondary" className="text-xs">
+                      {a.team.name}
+                      {a.required ? " · required" : ""}
+                      {a.deadline ? ` · due ${new Date(a.deadline).toLocaleDateString()}` : ""}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={assignMutation.isPending || selectedTeamIds.length === 0}
+                onClick={() => assignMutation.mutate({ action: "unassign", teamIds: selectedTeamIds, required: requireTraining, deadline })}
+              >
+                {assignMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Remove from selected
+              </Button>
+              <Button
+                size="sm"
+                disabled={assignMutation.isPending || selectedTeamIds.length === 0}
+                onClick={() => assignMutation.mutate({ action: "assign", teamIds: selectedTeamIds, required: requireTraining, deadline })}
+              >
+                {assignMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Assign to selected ({selectedTeamIds.length})
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

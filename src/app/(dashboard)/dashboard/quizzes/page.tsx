@@ -119,7 +119,7 @@ export default function QuizzesPage() {
   const [aiCount, setAiCount] = useState(5);
   const [aiDifficulty, setAiDifficulty] = useState("INTERMEDIATE");
   const [aiCourseId, setAiCourseId] = useState("");
-  const [aiResult, setAiResult] = useState<{ questions: any[]; savedToQuiz: string | null; quizTitle?: string } | null>(null);
+  const [aiResult, setAiResult] = useState<{ questions: { text: string; correctAnswer: string }[]; savedToQuiz: string | null; quizTitle?: string } | null>(null);
 
   useState(() => {
     fetch("/api/auth/me").then((r) => r.json()).then((d) => setUserRole(d.data?.role?.name || "")).catch(() => {});
@@ -486,7 +486,7 @@ export default function QuizzesPage() {
               </div>
               <div className="space-y-2">
                 <Label>Course</Label>
-                <Select onValueChange={(v: any) => { if (v) setValue("courseId", v); }}>
+                <Select onValueChange={(v: string | null) => { if (v) setValue("courseId", v); }}>
                   <SelectTrigger><SelectValue placeholder="Link to course" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">None</SelectItem>
@@ -686,7 +686,7 @@ export default function QuizzesPage() {
                   Generated {aiResult.questions.length} question(s)
                   {aiResult.savedToQuiz && ` → saved to "${aiResult.quizTitle}"`}
                 </p>
-                {aiResult.questions.map((q: any, i: number) => (
+                {aiResult.questions.map((q: { text: string; correctAnswer: string }, i: number) => (
                   <div key={i} className="text-xs text-muted-foreground space-y-1">
                     <p className="text-zinc-200">{i + 1}. {q.text}</p>
                     <p>Answer: {q.correctAnswer}</p>

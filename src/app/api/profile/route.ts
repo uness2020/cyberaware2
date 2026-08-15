@@ -48,6 +48,7 @@ export async function PUT(request: NextRequest) {
       notifyQuizResult: body.notifyQuizResult,
       notifyFrequency: body.notifyFrequency,
       notifyChannel: body.notifyChannel,
+      aiProvider: body.aiProvider,
     });
 
     return NextResponse.json({ success: true, data: updatedUser });

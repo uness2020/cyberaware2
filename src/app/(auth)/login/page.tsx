@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Loader2, Shield } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +27,16 @@ export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [ssoEnabled, setSsoEnabled] = useState(false);
+  const [isSsoLoading, setIsSsoLoading] = useState(false);
   const { t } = useTranslation();
+
+  useEffect(() => {
+    fetch("/api/auth/sso/status")
+      .then((res) => res.json())
+      .then((data) => setSsoEnabled(data?.success && data?.data?.enabled))
+      .catch(() => {});
+  }, []);
 
   const {
     register,
@@ -168,6 +177,33 @@ export default function LoginPage() {
                     )}
               </Button>
             </form>
+
+            {ssoEnabled && (
+              <>
+                <div className="flex items-center gap-3 my-5">
+                  <div className="h-px flex-1 bg-white/[0.06]" />
+                  <span className="text-xs text-zinc-500">OR</span>
+                  <div className="h-px flex-1 bg-white/[0.06]" />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full border-white/[0.12] text-zinc-200 hover:bg-white/[0.06]"
+                  disabled={isSsoLoading}
+                  onClick={() => {
+                    setIsSsoLoading(true);
+                    window.location.href = "/api/auth/sso";
+                  }}
+                >
+                  {isSsoLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="mr-2 h-4 w-4" />
+                  )}
+                  Sign in with SSO
+                </Button>
+              </>
+            )}
 
             <div className="mt-8 pt-6 border-t border-white/[0.06] text-center">
               <p className="text-xs text-zinc-500 mb-3">{t("auth.demoAccounts")}</p>

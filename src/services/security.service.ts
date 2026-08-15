@@ -80,7 +80,7 @@ export class SecurityService {
   }
 
   async updateDeviceSession(userId: string, data: { deviceName?: string; deviceType?: string; ipAddress?: string; userAgent?: string }) {
-    let session = await prisma.deviceSession.findFirst({
+    const session = await prisma.deviceSession.findFirst({
       where: { userId, userAgent: data.userAgent || undefined },
     });
 

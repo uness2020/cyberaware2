@@ -118,6 +118,7 @@ export class UserService {
     notifyQuizResult?: boolean;
     notifyFrequency?: string;
     notifyChannel?: string;
+    aiProvider?: string;
   }) {
     return userRepository.update(id, data);
   }

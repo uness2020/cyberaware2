@@ -243,20 +243,44 @@ I'm here to help you become more security-aware!`;
 
 let providerInstance: AIProvider | null = null;
 
+const SYSTEM_PROMPT =
+  "You are CyberAware AI, a cybersecurity awareness assistant. You help users understand cybersecurity concepts, explain phishing threats, password security, data protection, network security, and compliance frameworks. Keep responses focused and actionable.";
+
 export function getAIProvider(): AIProvider {
   if (!providerInstance) {
-    providerInstance = new LocalAIProvider();
+    providerInstance = createProvider(process.env.AI_PROVIDER || "LOCAL");
   }
   return providerInstance;
 }
 
-export function getAIProviderByName(name: string): AIProvider {
+export function createProvider(name: string): AIProvider {
   switch (name.toLowerCase()) {
     case "openai":
       return new OpenAIProvider();
+    case "anthropic":
+    case "claude":
+      return new AnthropicProvider();
+    case "google":
+    case "gemini":
+      return new GeminiProvider();
+    case "local":
+    case "cyberaware":
     default:
       return new LocalAIProvider();
   }
+}
+
+export function getAIProviderByName(name: string): AIProvider {
+  return createProvider(name);
+}
+
+export function getAvailableAIProviders(): { name: string; label: string }[] {
+  return [
+    { name: "LOCAL", label: "CyberAware Local AI" },
+    { name: "OPENAI", label: "OpenAI (GPT)" },
+    { name: "ANTHROPIC", label: "Anthropic (Claude)" },
+    { name: "GOOGLE", label: "Google (Gemini)" },
+  ];
 }
 
 class OpenAIProvider implements AIProvider {
@@ -275,7 +299,7 @@ class OpenAIProvider implements AIProvider {
 
     const systemMessage: AIMessage = {
       role: "system",
-      content: "You are CyberAware AI, a cybersecurity awareness assistant. You help users understand cybersecurity concepts, explain phishing threats, password security, data protection, network security, and compliance frameworks. Keep responses focused and actionable.",
+      content: SYSTEM_PROMPT,
     };
 
     const body = {
@@ -308,5 +332,124 @@ class OpenAIProvider implements AIProvider {
 
   getName(): string {
     return `OpenAI (${this.model})`;
+  }
+}
+
+class AnthropicProvider implements AIProvider {
+  private readonly apiKey: string;
+  private readonly model: string;
+
+  constructor() {
+    this.apiKey = process.env.ANTHROPIC_API_KEY || "";
+    this.model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514";
+  }
+
+  async chat(messages: AIMessage[], options?: { temperature?: number; maxTokens?: number }): Promise<AIResponse> {
+    if (!this.apiKey) {
+      throw new Error("Anthropic API key not configured. Set ANTHROPIC_API_KEY environment variable.");
+    }
+
+    const systemContent = messages
+      .filter((m) => m.role === "system")
+      .map((m) => m.content)
+      .join("\n") || SYSTEM_PROMPT;
+
+    const conversation = messages
+      .filter((m) => m.role !== "system")
+      .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content }));
+
+    const body = {
+      model: this.model,
+      max_tokens: options?.maxTokens ?? 1024,
+      system: systemContent,
+      messages: conversation,
+      temperature: options?.temperature ?? 0.7,
+    };
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": this.apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Anthropic API error: ${response.status} ${error}`);
+    }
+
+    const data = await response.json();
+    const content = data.content?.find((c: { type: string }) => c.type === "text")?.text || "I couldn't generate a response. Please try again.";
+    const tokensUsed = data.usage?.input_tokens + data.usage?.output_tokens || 0;
+
+    return { content, tokensUsed, model: this.model };
+  }
+
+  getName(): string {
+    return `Anthropic Claude (${this.model})`;
+  }
+}
+
+class GeminiProvider implements AIProvider {
+  private readonly apiKey: string;
+  private readonly model: string;
+
+  constructor() {
+    this.apiKey = process.env.GEMINI_API_KEY || "";
+    this.model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  }
+
+  async chat(messages: AIMessage[], options?: { temperature?: number; maxTokens?: number }): Promise<AIResponse> {
+    if (!this.apiKey) {
+      throw new Error("Google API key not configured. Set GEMINI_API_KEY environment variable.");
+    }
+
+    const systemContent = messages
+      .filter((m) => m.role === "system")
+      .map((m) => m.content)
+      .join("\n") || SYSTEM_PROMPT;
+
+    const contents = messages
+      .filter((m) => m.role !== "system")
+      .map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      }));
+
+    const body: Record<string, unknown> = {
+      contents,
+      generationConfig: {
+        temperature: options?.temperature ?? 0.7,
+        maxOutputTokens: options?.maxTokens ?? 1024,
+      },
+    };
+
+    if (systemContent) {
+      body.systemInstruction = { parts: [{ text: systemContent }] };
+    }
+
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${encodeURIComponent(this.apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Gemini API error: ${response.status} ${error}`);
+    }
+
+    const data = await response.json();
+    const content = data.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "I couldn't generate a response. Please try again.";
+    const tokensUsed = data.usageMetadata?.totalTokenCount || 0;
+
+    return { content, tokensUsed, model: this.model };
+  }
+
+  getName(): string {
+    return `Google Gemini (${this.model})`;
   }
 }

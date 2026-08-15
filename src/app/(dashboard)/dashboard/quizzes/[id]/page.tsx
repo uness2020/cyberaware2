@@ -107,8 +107,12 @@ export default function QuizDetailPage({ params }: { params: Promise<{ id: strin
 
   useEffect(() => {
     if (!taking || !quiz?.timeLimitMinutes || result) return;
-    setTimeLeft(quiz.timeLimitMinutes * 60);
-    setStartedAt(Date.now());
+    const timeLimit = quiz.timeLimitMinutes;
+    const timer = setTimeout(() => {
+      setTimeLeft(timeLimit * 60);
+      setStartedAt(Date.now());
+    }, 0);
+    return () => clearTimeout(timer);
   }, [taking, quiz?.timeLimitMinutes, result]);
 
   useEffect(() => {

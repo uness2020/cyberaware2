@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getAIProvider, type AIMessage } from "@/lib/ai/provider";
+import { type AIMessage } from "@/lib/ai/provider";
+import { resolveProviderForUser } from "@/services/ai.service";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
@@ -59,7 +60,7 @@ Rules:
       content: `Generate ${count} cybersecurity quiz questions about: ${topic}`,
     };
 
-    const provider = getAIProvider();
+    const provider = await resolveProviderForUser(user.id);
     const response = await provider.chat([systemPrompt, userMessage], {
       temperature: 0.8,
       maxTokens: 4096,
@@ -83,7 +84,7 @@ Rules:
       );
     }
 
-    const validated = questions.map((q: any) => ({
+    const validated = questions.map((q: { text?: string; options?: unknown[]; correctAnswer?: string; explanation?: string; points?: number }) => ({
       text: String(q.text || ""),
       options: Array.isArray(q.options) ? q.options.map(String) : ["A", "B", "C", "D"],
       correctAnswer: String(q.correctAnswer || q.options?.[0] || "A"),

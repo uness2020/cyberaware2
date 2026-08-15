@@ -1,5 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { getAIProvider, type AIMessage } from "@/lib/ai/provider";
+import { createProvider, type AIMessage } from "@/lib/ai/provider";
+import type { AIProvider } from "@/lib/ai/provider";
+
+export async function resolveProviderForUser(userId: string): Promise<AIProvider> {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { tenant: { include: { companySettings: { take: 1 } } } },
+  });
+  const userProvider = dbUser?.aiProvider && dbUser.aiProvider !== "DEFAULT" ? dbUser.aiProvider : null;
+  const tenantProvider = dbUser?.tenant?.companySettings?.[0]?.aiProvider;
+  const providerName = userProvider || tenantProvider || process.env.AI_PROVIDER || "LOCAL";
+  return createProvider(providerName);
+}
 
 export class AIService {
   async getConversations(userId: string) {
@@ -71,7 +83,7 @@ export class AIService {
       });
     }
 
-    const provider = getAIProvider();
+    const provider = await resolveProviderForUser(userId);
     const response = await provider.chat(messages);
 
     const assistantMessage = await prisma.chatMessage.create({

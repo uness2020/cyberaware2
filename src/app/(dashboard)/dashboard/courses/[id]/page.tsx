@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Users, BookOpen, CheckCircle, Lock, Brain, Video, FileText } from "lucide-react";
@@ -23,21 +23,21 @@ interface ScenarioStep {
 }
 
 function InteractiveScenario({ content }: { content: string | null }) {
-  const [steps, setSteps] = useState<ScenarioStep[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  useEffect(() => {
-    if (!content) return;
+  const steps = useMemo<ScenarioStep[]>(() => {
+    if (!content) return [];
     try {
       const parsed = JSON.parse(content);
-      if (Array.isArray(parsed)) setSteps(parsed);
+      if (Array.isArray(parsed)) return parsed as ScenarioStep[];
     } catch {
-      setSteps([{ question: content, options: ["Continue"], correctIndex: 0, explanation: "" }]);
+      // fall through to default step below
     }
+    return [{ question: content, options: ["Continue"], correctIndex: 0, explanation: "" }];
   }, [content]);
 
   if (steps.length === 0) return null;
@@ -134,6 +134,7 @@ interface CourseDetail {
 
 interface Enrollment {
   id: string;
+  courseId: string;
   status: string;
   progress: number;
   videoPosition: number;
@@ -175,7 +176,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ id: str
   });
 
   // Find enrollment for this course
-  const myEnrollment = myCourses?.find((e: any) => e.courseId === courseId);
+  const myEnrollment = myCourses?.find((e: Enrollment) => e.courseId === courseId);
 
   const enrollMutation = useMutation({
     mutationFn: async () => {

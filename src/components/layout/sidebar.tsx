@@ -27,6 +27,7 @@ import {
   FileText,
   Bell,
   Clock,
+  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -149,6 +150,12 @@ const navItems: NavItem[] = [
     href: "/dashboard/categories",
     icon: FolderOpen,
     roles: ["MANAGER", "ADMIN"],
+  },
+  {
+    titleKey: "nav.marketplace",
+    href: "/dashboard/marketplace",
+    icon: Store,
+    roles: ["ADMIN"],
   },
   {
     titleKey: "nav.users",

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getAIProvider, type AIMessage } from "@/lib/ai/provider";
+import { type AIMessage } from "@/lib/ai/provider";
+import { resolveProviderForUser } from "@/services/ai.service";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
@@ -84,10 +85,10 @@ export async function POST(request: NextRequest) {
     const totalMembers = teams.reduce((s, t) => s + t.members.length, 0);
     const allMembers = teams.flatMap((t) => t.members.map((m) => m.user));
     const avgScore = allMembers.length > 0
-      ? Math.round(allMembers.reduce((s, m) => s + (m.quizAttempts.length > 0 ? m.quizAttempts.reduce((as2: any, a: any) => as2 + a.score, 0) / m.quizAttempts.length : 0), 0) / allMembers.length)
+      ? Math.round(allMembers.reduce((s, m) => s + (m.quizAttempts.length > 0 ? m.quizAttempts.reduce((as2: number, a: { score: number }) => as2 + a.score, 0) / m.quizAttempts.length : 0), 0) / allMembers.length)
       : 0;
     const totalEnrolled = allMembers.reduce((s, m) => s + m.courseEnrollments.length, 0);
-    const totalCompleted = allMembers.reduce((s, m) => s + m.courseEnrollments.filter((e: any) => e.status === "COMPLETED").length, 0);
+    const totalCompleted = allMembers.reduce((s, m) => s + m.courseEnrollments.filter((e: { status: string }) => e.status === "COMPLETED").length, 0);
     const completionRate = totalEnrolled > 0 ? Math.round((totalCompleted / totalEnrolled) * 100) : 0;
 
     const systemPrompt: AIMessage = {
@@ -115,7 +116,7 @@ Overall stats: ${totalMembers} members across ${teams.length} team(s), average s
 Please generate a comprehensive team performance narrative.`,
     };
 
-    const provider = getAIProvider();
+    const provider = await resolveProviderForUser(user.id);
     const response = await provider.chat([systemPrompt, dataPrompt], {
       temperature: 0.7,
       maxTokens: 2048,

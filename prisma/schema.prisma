@@ -14,13 +14,16 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users            User[]
-  teams            Team[]
-  categories       Category[]
-  courses          Course[]
-  companySettings  CompanySettings[]
-  learningPaths    LearningPath[]
+  users                  User[]
+  teams                  Team[]
+  categories             Category[]
+  courses                Course[]
+  companySettings        CompanySettings[]
+  learningPaths          LearningPath[]
   scheduledNotifications ScheduledNotification[]
+  webhookDeliveries      WebhookDelivery[]
+  apiKeys                ApiKey[]
+  stripeSubscriptions    StripeSubscription[]
 
   @@index([slug])
 }
@@ -59,33 +62,33 @@ model RolePermission {
 }
 
 model User {
-  id                String    @id @default(uuid())
-  email             String    @unique
-  passwordHash      String
-  firstName         String
-  lastName          String
-  avatarUrl         String?
-  phone             String?
-  jobTitle          String?
-  department        String?
-  status            String    @default("ACTIVE")
-  trainingLevel     String    @default("BEGINNER")
-  emailVerified     Boolean   @default(false)
-  lastLoginAt       DateTime?
-  failedLoginAttempts Int     @default(0)
-  lockedUntil       DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String
+  firstName           String
+  lastName            String
+  avatarUrl           String?
+  phone               String?
+  jobTitle            String?
+  department          String?
+  status              String    @default("ACTIVE")
+  trainingLevel       String    @default("BEGINNER")
+  emailVerified       Boolean   @default(false)
+  lastLoginAt         DateTime?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  tenantId          String
-  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
-  roleId            String
-  role              Role      @relation(fields: [roleId], references: [id])
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
 
   refreshTokens     RefreshToken[]
   sessions          Session[]
-  managedTeams      Team[]        @relation("TeamManager")
+  managedTeams      Team[]             @relation("TeamManager")
   teamMemberships   UserTeam[]
   activities        Activity[]
   passwordResets    PasswordReset[]
@@ -93,24 +96,30 @@ model User {
   quizAttempts      QuizAttempt[]
   notifications     Notification[]
 
-  chatConversations    ChatConversation[]
-  userBadges           UserBadge[]
-  userXP               UserXP?
-  dailyChallenges      UserDailyChallenge[]
-  weeklyGoals          UserWeeklyGoal[]
-  learningGoals        LearningGoal[]
-  learningAnalytics    LearningAnalytics[]
-  certificates         Certificate[]
-  reportJobs           ReportJob[]
-  twoFactorSecret      TwoFactorSecret?
-  loginHistory         LoginHistory[]
-  deviceSessions       DeviceSession[]
+  chatConversations ChatConversation[]
+  userBadges        UserBadge[]
+  userXP            UserXP?
+  dailyChallenges   UserDailyChallenge[]
+  weeklyGoals       UserWeeklyGoal[]
+  learningGoals     LearningGoal[]
+  learningAnalytics LearningAnalytics[]
+  certificates      Certificate[]
+  reportJobs        ReportJob[]
+  twoFactorSecret   TwoFactorSecret?
+  loginHistory      LoginHistory[]
+  deviceSessions    DeviceSession[]
 
-  notifyEmail      Boolean   @default(true)
-  notifyDeadline   Boolean   @default(true)
-  notifyQuizResult Boolean   @default(true)
-  notifyFrequency  String    @default("INSTANT")
-  notifyChannel    String    @default("IN_APP")
+  notifyEmail      Boolean @default(true)
+  notifyDeadline   Boolean @default(true)
+  notifyQuizResult Boolean @default(true)
+  notifyFrequency  String  @default("INSTANT")
+  notifyChannel    String  @default("IN_APP")
+
+  gdprConsentAt      DateTime?
+  gdprConsentVersion String          @default("1.0")
+  aiProvider         String?
+  consentRecords     ConsentRecord[]
+  dataExports        DataExport[]
 
   @@index([email])
   @@index([status])
@@ -119,21 +128,22 @@ model User {
 }
 
 model Team {
-  id             String   @id @default(uuid())
-  name           String
-  description    String?
-  department     String?
-  trainingLevel  String   @default("BEGINNER")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            String   @id @default(uuid())
+  name          String
+  description   String?
+  department    String?
+  trainingLevel String   @default("BEGINNER")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   managerId String
-  manager   User    @relation("TeamManager", fields: [managerId], references: [id])
+  manager   User   @relation("TeamManager", fields: [managerId], references: [id])
 
-  members UserTeam[]
+  members     UserTeam[]
+  courseTeams CourseTeam[]
 
   @@index([managerId])
   @@index([tenantId])
@@ -211,23 +221,28 @@ model Activity {
 }
 
 model CompanySettings {
-  id              String   @id @default(uuid())
-  companyName     String   @default("CyberAware")
-  logoUrl         String?
-  primaryColor    String   @default("#4F46E5")
-  timezone        String   @default("UTC")
-  language        String   @default("en")
-  sessionDuration Int      @default(30)
-  brandName       String?
-  brandColor      String?
-  supportEmail    String?
-  minPassingScore Int      @default(70)
-  logoUploadUrl   String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                String   @id @default(uuid())
+  companyName       String   @default("CyberAware")
+  logoUrl           String?
+  primaryColor      String   @default("#4F46E5")
+  timezone          String   @default("UTC")
+  language          String   @default("en")
+  sessionDuration   Int      @default(30)
+  brandName         String?
+  brandColor        String?
+  supportEmail      String?
+  minPassingScore   Int      @default(70)
+  logoUploadUrl     String?
+  aiProvider        String   @default("LOCAL")
+  slackWebhookUrl   String?
+  teamsWebhookUrl   String?
+  webhookEnabled    Boolean  @default(false)
+  dataRetentionDays Int      @default(365)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 }
 
 model Category {
@@ -240,7 +255,7 @@ model Category {
   updatedAt   DateTime @updatedAt
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   courses Course[]
 
@@ -250,35 +265,36 @@ model Category {
 }
 
 model Course {
-  id            String   @id @default(uuid())
-  title         String
-  description   String?
-  content       String?
-  contentType   String   @default("ARTICLE")
-  status        String   @default("DRAFT")
-  difficulty    String   @default("BEGINNER")
-  required      Boolean  @default(false)
-  sortOrder     Int      @default(0)
-  thumbnailUrl  String?
-  videoUrl      String?
-  pdfUrl        String?
-  estimatedMinutes Int   @default(15)
-  deadlineDays  Int?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id               String   @id @default(uuid())
+  title            String
+  description      String?
+  content          String?
+  contentType      String   @default("ARTICLE")
+  status           String   @default("DRAFT")
+  difficulty       String   @default("BEGINNER")
+  required         Boolean  @default(false)
+  sortOrder        Int      @default(0)
+  thumbnailUrl     String?
+  videoUrl         String?
+  pdfUrl           String?
+  estimatedMinutes Int      @default(15)
+  deadlineDays     Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id])
 
-  enrollments CourseEnrollment[]
-  quizzes     Quiz[]
+  enrollments       CourseEnrollment[]
+  quizzes           Quiz[]
   chatConversations ChatConversation[]
-  versions    CourseVersion[]
-  certificates Certificate[]
+  versions          CourseVersion[]
+  certificates      Certificate[]
   learningPathItems LearningPathItem[]
+  courseTeams       CourseTeam[]
 
   @@index([categoryId])
   @@index([status])
@@ -287,18 +303,18 @@ model Course {
 }
 
 model CourseEnrollment {
-  id         String    @id @default(uuid())
-  progress   Int       @default(0)
-  videoPosition Float  @default(0)
-  status     String    @default("NOT_STARTED")
-  startedAt  DateTime?
-  completedAt DateTime?
+  id             String    @id @default(uuid())
+  progress       Int       @default(0)
+  videoPosition  Float     @default(0)
+  status         String    @default("NOT_STARTED")
+  startedAt      DateTime?
+  completedAt    DateTime?
   lastAccessedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   userId   String
-  courseId  String
+  courseId String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
@@ -308,18 +324,18 @@ model CourseEnrollment {
 }
 
 model Quiz {
-  id            String   @id @default(uuid())
-  title         String
-  description   String?
-  passingScore  Int      @default(70)
-  timeLimitMinutes Int?
-  randomizeQuestions Boolean @default(false)
-  maxAttempts   Int      @default(3)
-  status        String   @default("DRAFT")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String   @id @default(uuid())
+  title              String
+  description        String?
+  passingScore       Int      @default(70)
+  timeLimitMinutes   Int?
+  randomizeQuestions Boolean  @default(false)
+  maxAttempts        Int      @default(3)
+  status             String   @default("DRAFT")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  courseId  String?
+  courseId String?
   course   Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   questions Question[]
@@ -330,17 +346,17 @@ model Quiz {
 }
 
 model Question {
-  id          String   @id @default(uuid())
-  text        String
-  type        String   @default("MULTIPLE_CHOICE")
-  options     String
-  correctAnswer String
-  explanation String?
+  id                  String   @id @default(uuid())
+  text                String
+  type                String   @default("MULTIPLE_CHOICE")
+  options             String
+  correctAnswer       String
+  explanation         String?
   explanationVideoUrl String?
-  points      Int      @default(1)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  points              Int      @default(1)
+  sortOrder           Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   quizId String
   quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
@@ -350,19 +366,19 @@ model Question {
 }
 
 model QuizAttempt {
-  id        String   @id @default(uuid())
-  score     Int      @default(0)
-  totalPoints Int    @default(0)
-  answers   String   @default("{}")
-  passed    Boolean  @default(false)
-  startedAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  score       Int       @default(0)
+  totalPoints Int       @default(0)
+  answers     String    @default("{}")
+  passed      Boolean   @default(false)
+  startedAt   DateTime  @default(now())
   completedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   userId String
   quizId String
-  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quiz   Quiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([quizId])
@@ -393,10 +409,10 @@ model ChatConversation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courseId    String?
-  course     Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   messages ChatMessage[]
 
@@ -434,11 +450,11 @@ model Badge {
 }
 
 model UserBadge {
-  id        String   @id @default(uuid())
-  earnedAt  DateTime @default(now())
+  id       String   @id @default(uuid())
+  earnedAt DateTime @default(now())
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   badgeId String
   badge   Badge  @relation(fields: [badgeId], references: [id], onDelete: Cascade)
 
@@ -448,13 +464,13 @@ model UserBadge {
 }
 
 model UserXP {
-  id        String   @id @default(uuid())
-  totalXP   Int      @default(0)
-  level     Int      @default(1)
-  streak    Int      @default(0)
+  id             String    @id @default(uuid())
+  totalXP        Int       @default(0)
+  level          Int       @default(1)
+  streak         Int       @default(0)
   lastActiveDate DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -476,14 +492,14 @@ model DailyChallenge {
 }
 
 model UserDailyChallenge {
-  id         String    @id @default(uuid())
-  progress   Int       @default(0)
-  completed  Boolean   @default(false)
+  id          String    @id @default(uuid())
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
   completedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt   DateTime  @default(now())
 
   userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   challengeId String
   challenge   DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 
@@ -536,7 +552,7 @@ model LearningPath {
   updatedAt   DateTime @updatedAt
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   items LearningPathItem[]
 
@@ -558,14 +574,14 @@ model LearningPathItem {
 }
 
 model LearningAnalytics {
-  id              String   @id @default(uuid())
-  topic           String
-  score           Int      @default(0)
-  attempts        Int      @default(0)
-  lastAttemptAt   DateTime @default(now())
-  weakPoints      String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id            String   @id @default(uuid())
+  topic         String
+  score         Int      @default(0)
+  attempts      Int      @default(0)
+  lastAttemptAt DateTime @default(now())
+  weakPoints    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -577,16 +593,16 @@ model LearningAnalytics {
 // ========== Phase 2: Certificates ==========
 
 model Certificate {
-  id            String   @id @default(uuid())
-  certificateId String   @unique
-  issuedAt      DateTime @default(now())
-  pdfUrl        String?
-  verificationCode String @unique
-  createdAt     DateTime @default(now())
+  id               String   @id @default(uuid())
+  certificateId    String   @unique
+  issuedAt         DateTime @default(now())
+  pdfUrl           String?
+  verificationCode String   @unique
+  createdAt        DateTime @default(now())
 
   userId   String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courseId  String
+  courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
@@ -599,19 +615,19 @@ model Certificate {
 // ========== Phase 2: Course Versioning ==========
 
 model CourseVersion {
-  id        String   @id @default(uuid())
-  version   Int      @default(1)
-  title     String
+  id          String    @id @default(uuid())
+  version     Int       @default(1)
+  title       String
   description String?
-  content   String?
-  contentType String  @default("ARTICLE")
-  status    String   @default("DRAFT")
-  changeLog String?
+  content     String?
+  contentType String    @default("ARTICLE")
+  status      String    @default("DRAFT")
+  changeLog   String?
   publishedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   courseId String
-  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@index([courseId])
   @@index([courseId, version])
@@ -620,20 +636,20 @@ model CourseVersion {
 // ========== Phase 2: Scheduled Notifications ==========
 
 model ScheduledNotification {
-  id         String    @id @default(uuid())
-  title      String
-  message    String
-  type       String    @default("INFO")
-  channel    String    @default("IN_APP")
+  id          String    @id @default(uuid())
+  title       String
+  message     String
+  type        String    @default("INFO")
+  channel     String    @default("IN_APP")
   scheduledAt DateTime
-  sentAt     DateTime?
-  recurring  Boolean   @default(false)
-  cronExpr   String?
-  metadata   String?
-  createdAt  DateTime  @default(now())
+  sentAt      DateTime?
+  recurring   Boolean   @default(false)
+  cronExpr    String?
+  metadata    String?
+  createdAt   DateTime  @default(now())
 
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
   @@index([scheduledAt])
@@ -642,19 +658,19 @@ model ScheduledNotification {
 // ========== Phase 2: Reporting ==========
 
 model ReportJob {
-  id         String    @id @default(uuid())
-  type       String
-  format     String    @default("PDF")
-  filters    String?
-  status     String    @default("PENDING")
-  fileUrl    String?
-  error      String?
-  startedAt  DateTime?
+  id          String    @id @default(uuid())
+  type        String
+  format      String    @default("PDF")
+  filters     String?
+  status      String    @default("PENDING")
+  fileUrl     String?
+  error       String?
+  startedAt   DateTime?
   completedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt   DateTime  @default(now())
 
-  userId   String
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
@@ -675,13 +691,13 @@ model TwoFactorSecret {
 }
 
 model LoginHistory {
-  id         String   @id @default(uuid())
-  ipAddress  String?
-  userAgent  String?
-  success    Boolean  @default(true)
+  id            String   @id @default(uuid())
+  ipAddress     String?
+  userAgent     String?
+  success       Boolean  @default(true)
   failureReason String?
-  location   String?
-  createdAt  DateTime @default(now())
+  location      String?
+  createdAt     DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -691,16 +707,131 @@ model LoginHistory {
 }
 
 model DeviceSession {
-  id         String   @id @default(uuid())
-  deviceName String?
-  deviceType String?
-  ipAddress  String?
-  userAgent  String?
+  id           String   @id @default(uuid())
+  deviceName   String?
+  deviceType   String?
+  ipAddress    String?
+  userAgent    String?
   lastActiveAt DateTime @default(now())
-  createdAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ========== Phase 3: Course assignment to teams ==========
+
+model CourseTeam {
+  id        String    @id @default(uuid())
+  required  Boolean   @default(false)
+  deadline  DateTime?
+  createdAt DateTime  @default(now())
+
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teamId   String
+  team     Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, teamId])
+  @@index([courseId])
+  @@index([teamId])
+}
+
+// ========== Phase 3: Webhook deliveries ==========
+
+model WebhookDelivery {
+  id         String    @id @default(uuid())
+  channel    String
+  url        String
+  event      String
+  payload    String?
+  status     String    @default("PENDING")
+  statusCode Int?
+  response   String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ========== Phase 3: GDPR consent ==========
+
+model ConsentRecord {
+  id        String   @id @default(uuid())
+  version   String   @default("1.0")
+  granted   Boolean  @default(true)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ========== Phase 3: Data export requests (DSAR) ==========
+
+model DataExport {
+  id          String    @id @default(uuid())
+  type        String    @default("JSON")
+  status      String    @default("PENDING")
+  fileUrl     String?
+  data        String?
+  error       String?
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ========== Phase 3: Public API keys ==========
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  name       String
+  keyHash    String    @unique
+  last4      String
+  scopes     String    @default("courses:read,quizzes:read,certificates:read,teams:read,users:read")
+  status     String    @default("ACTIVE")
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ========== Phase 3: Stripe billing ==========
+
+model StripeSubscription {
+  id               String    @id @default(uuid())
+  stripeCustomerId String    @unique
+  stripePriceId    String?
+  status           String    @default("INCOMPLETE")
+  currentPeriodEnd DateTime?
+  seatsUsed        Int       @default(0)
+  seatsLimit       Int       @default(10)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
 }

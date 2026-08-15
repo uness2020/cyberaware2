@@ -58,11 +58,149 @@ const tooltipStyle = {
 };
 
 interface RiskAnalysis {
-  users: Array<{
-    userId: string; firstName: string; lastName: string; email: string; department: string | null; teamName: string;
+  userRisks: Array<{
+    userId: string; firstName: string; lastName: string; email: string; department: string | null;
     riskScore: number; riskLevel: string; factors: string[]; recommendations: string[];
   }>;
   teamRisk: { average: number; highest: number; atRiskCount: number; criticalCount: number };
+}
+
+interface PredictiveAnalysis {
+  generatedAt: string;
+  horizonDays: number;
+  overallCurrentScore: number;
+  overallForecastScore: number;
+  overallTrend: "RISING" | "STABLE" | "DECLINING";
+  risingUsers: Array<{
+    userId: string; firstName: string; lastName: string; email: string; department: string | null;
+    currentScore: number; forecastScore: number; delta: number; trend: string; confidence: number; signals: string[];
+  }>;
+  decliningUsers: Array<{
+    userId: string; firstName: string; lastName: string; email: string; department: string | null;
+    currentScore: number; forecastScore: number; delta: number; trend: string; confidence: number; signals: string[];
+  }>;
+  topSignals: Array<{ signal: string; count: number }>;
+  recommendations: string[];
+  perUserForecasts: Array<{
+    userId: string; firstName: string; lastName: string; email: string; department: string | null;
+    currentScore: number; forecastScore: number; delta: number; trend: string; confidence: number; signals: string[];
+  }>;
+}
+
+function PredictiveSection() {
+  const { data, isLoading } = useQuery<PredictiveAnalysis>({
+    queryKey: ["analytics-risk-predict"],
+    queryFn: async () => { const r = await fetch("/api/analytics/risk/predict"); if (!r.ok) throw new Error("Failed"); const d = await r.json(); return d.data; },
+  });
+
+  const trendBadge = (trend: string) => {
+    switch (trend) {
+      case "RISING": return "bg-red-500/10 text-red-400 border border-red-500/20";
+      case "DECLINING": return "bg-green-500/10 text-green-400 border border-green-500/20";
+      default: return "bg-zinc-500/10 text-zinc-300 border border-white/[0.08]";
+    }
+  };
+
+  const trendArrow = (delta: number) => delta > 0 ? "▲" : delta < 0 ? "▼" : "—";
+
+  return (
+    <Card className="bg-[#141414] border-white/[0.06]">
+      <CardHeader>
+        <CardTitle className="text-zinc-100 flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-emerald-400" />
+          30-Day Risk Forecast
+          {data && (
+            <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${trendBadge(data.overallTrend)}`}>
+              {data.overallTrend}
+            </span>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="space-y-3">
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-3/4" />
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-full" />
+            <div className="h-4 bg-white/[0.04] rounded animate-pulse w-2/3" />
+          </div>
+        ) : data ? (
+          <div className="space-y-5">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Current Avg Risk</p>
+                <p className="text-xl font-bold text-zinc-100">{data.overallCurrentScore}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Forecast ({data.horizonDays} days)</p>
+                <p className={`text-xl font-bold ${data.overallForecastScore > data.overallCurrentScore ? "text-red-400" : "text-emerald-400"}`}>
+                  {data.overallForecastScore} {trendArrow(data.overallForecastScore - data.overallCurrentScore)}
+                </p>
+              </div>
+              <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                <p className="text-xs text-zinc-500">Users Trending Up</p>
+                <p className="text-xl font-bold text-red-400">{data.risingUsers.length}</p>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-zinc-300 mb-2">Top Risk Signals</p>
+              <div className="space-y-1.5">
+                {data.topSignals.length > 0 ? data.topSignals.map((s, i) => (
+                  <div key={i} className="flex items-center justify-between text-sm">
+                    <span className="text-zinc-400">{s.signal}</span>
+                    <Badge className="bg-white/[0.04] text-zinc-400 border border-white/[0.06]">{s.count}</Badge>
+                  </div>
+                )) : (
+                  <p className="text-xs text-zinc-500">No significant risk signals detected.</p>
+                )}
+              </div>
+            </div>
+
+            {data.risingUsers.length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-zinc-300 mb-2">At-Risk Users (trending up)</p>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                  {data.risingUsers.map((u) => (
+                    <div key={u.userId} className="p-3 rounded-lg bg-white/[0.02] border border-red-500/20">
+                      <div className="flex items-center justify-between mb-1">
+                        <div>
+                          <span className="text-sm font-medium text-zinc-200">{u.firstName} {u.lastName}</span>
+                          <span className="text-xs text-zinc-500 ml-2">{u.email}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-zinc-500">{u.currentScore} →</span>
+                          <span className="text-sm font-bold text-red-400">{u.forecastScore}</span>
+                          <Badge className={trendBadge(u.trend)}>+{u.delta}</Badge>
+                        </div>
+                      </div>
+                      {u.signals.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {u.signals.map((s, i) => (
+                            <Badge key={i} className="bg-white/[0.04] text-zinc-400 border border-white/[0.06] text-xs">{s}</Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {data.recommendations.length > 0 && (
+              <div className="p-3 rounded-lg bg-emerald-500/[0.06] border border-emerald-500/20">
+                <p className="text-sm font-medium text-emerald-400 mb-1">Recommended Actions</p>
+                <ul className="list-disc list-inside text-xs text-zinc-400 space-y-1">
+                  {data.recommendations.map((r, i) => <li key={i}>{r}</li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-zinc-500 text-sm text-center py-4">No forecast data available.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function RiskAnalysisSection() {
@@ -95,29 +233,29 @@ function RiskAnalysisSection() {
             <div className="h-4 bg-white/[0.04] rounded animate-pulse w-full" />
             <div className="h-4 bg-white/[0.04] rounded animate-pulse w-2/3" />
           </div>
-        ) : riskData ? (
+        ) : riskData?.userRisks ? (
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-4">
               <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <p className="text-xs text-zinc-500">Average Risk</p>
-                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk.average}</p>
+                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk?.average ?? 0}</p>
               </div>
               <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <p className="text-xs text-zinc-500">Highest Risk</p>
-                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk.highest}</p>
+                <p className="text-xl font-bold text-zinc-100">{riskData.teamRisk?.highest ?? 0}</p>
               </div>
               <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <p className="text-xs text-zinc-500">At Risk</p>
-                <p className="text-xl font-bold text-orange-400">{riskData.teamRisk.atRiskCount}</p>
+                <p className="text-xl font-bold text-orange-400">{riskData.teamRisk?.atRiskCount ?? 0}</p>
               </div>
               <div className="p-3 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                 <p className="text-xs text-zinc-500">Critical</p>
-                <p className="text-xl font-bold text-red-400">{riskData.teamRisk.criticalCount}</p>
+                <p className="text-xl font-bold text-red-400">{riskData.teamRisk?.criticalCount ?? 0}</p>
               </div>
             </div>
 
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
-              {riskData.users.sort((a, b) => b.riskScore - a.riskScore).map((u) => (
+              {[...riskData.userRisks].sort((a, b) => b.riskScore - a.riskScore).map((u) => (
                 <div key={u.userId} className="p-4 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                   <div className="flex items-center justify-between mb-2">
                     <div>
@@ -387,7 +525,7 @@ export default function AnalyticsPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-zinc-500 text-sm text-center py-4">Click "Generate Narrative" to get an AI-powered team performance analysis.</p>
+                <p className="text-zinc-500 text-sm text-center py-4">Click &quot;Generate Narrative&quot; to get an AI-powered team performance analysis.</p>
               )}
             </CardContent>
           </Card>
@@ -395,7 +533,10 @@ export default function AnalyticsPage() {
       )}
 
       {(adminData || isManager) && (
-        <RiskAnalysisSection />
+        <>
+          <PredictiveSection />
+          <RiskAnalysisSection />
+        </>
       )}
     </div>
   );

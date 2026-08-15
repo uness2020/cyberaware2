@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { Loader2, Save, Shield, Clock, Bell, TrendingUp, Zap, Flame, Award, FileText } from "lucide-react";
+import { Loader2, Save, Shield, Clock, Bell, TrendingUp, Zap, Flame, Award, FileText, Download, Trash2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,7 @@ const profileSchema = z.object({
   department: z.string().optional(),
   notifyFrequency: z.string().optional(),
   notifyChannel: z.string().optional(),
+  aiProvider: z.string().optional(),
 });
 
 const passwordSchema = z.object({
@@ -59,6 +60,7 @@ interface UserProfile {
   notifyQuizResult: boolean;
   notifyFrequency: string;
   notifyChannel: string;
+  aiProvider: string | null;
   role: {
     id: string;
     name: string;
@@ -92,6 +94,8 @@ export default function ProfilePage() {
   const queryClient = useQueryClient();
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isErasing, setIsErasing] = useState(false);
   const { t } = useTranslation();
 
   const { data: profile, isLoading } = useQuery<UserProfile>({
@@ -103,6 +107,64 @@ export default function ProfilePage() {
       return data.data;
     },
   });
+
+  const { data: consentStatus } = useQuery<{ consented: boolean; consentAt: string | null }>({
+    queryKey: ["gdpr-consent"],
+    queryFn: async () => {
+      const res = await fetch("/api/gdpr/consent");
+      if (!res.ok) throw new Error("Failed to fetch consent");
+      const data = await res.json();
+      return data.data;
+    },
+  });
+
+  async function handleConsent(granted: boolean) {
+    const res = await fetch("/api/gdpr/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ granted }),
+    });
+    if (!res.ok) {
+      toast.error("Failed to update consent");
+      return;
+    }
+    queryClient.invalidateQueries({ queryKey: ["gdpr-consent"] });
+    toast.success(granted ? "Consent recorded" : "Consent withdrawn");
+  }
+
+  async function handleExport() {
+    setIsExporting(true);
+    try {
+      const res = await fetch("/api/gdpr/exports", { method: "POST" });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to export data");
+      }
+      const data = await res.json();
+      window.open(`/api/gdpr/exports/${data.data.id}`, "_blank");
+      toast.success("Data export ready — check your downloads");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to export data");
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleErase() {
+    if (!window.confirm("This permanently erases your account and all associated data (GDPR right to erasure). This cannot be undone. Continue?")) return;
+    setIsErasing(true);
+    try {
+      const res = await fetch("/api/gdpr/erase", { method: "POST" });
+      if (!res.ok) {
+        const result = await res.json();
+        throw new Error(result.error || "Failed to erase account");
+      }
+      window.location.href = "/login";
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to erase account");
+      setIsErasing(false);
+    }
+  }
 
   const {
     register: registerProfile,
@@ -117,6 +179,7 @@ export default function ProfilePage() {
           phone: profile.phone || "",
           jobTitle: profile.jobTitle || "",
           department: profile.department || "",
+          aiProvider: profile.aiProvider || "DEFAULT",
         }
       : undefined,
   });
@@ -263,6 +326,21 @@ export default function ProfilePage() {
               <div className="space-y-2">
                 <Label htmlFor="department">{t("profile.department")}</Label>
                 <Input id="department" {...registerProfile("department")} />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="aiProvider">AI Assistant Provider</Label>
+                <select
+                  id="aiProvider"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  {...registerProfile("aiProvider")}
+                >
+                  <option value="DEFAULT">Organization default</option>
+                  <option value="LOCAL">CyberAware Local AI</option>
+                  <option value="OPENAI">OpenAI (GPT)</option>
+                  <option value="ANTHROPIC">Anthropic Claude</option>
+                  <option value="GOOGLE">Google Gemini</option>
+                </select>
               </div>
 
               <Button type="submit" disabled={isUpdatingProfile}>
@@ -615,6 +693,68 @@ export default function ProfilePage() {
                   </Select>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="h-5 w-5" />
+                Data & Privacy (GDPR)
+              </CardTitle>
+              <CardDescription>
+                Manage your personal data: consent, export (right of access), and erasure (right to be forgotten).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#141414] p-4">
+                <div>
+                  <p className="text-sm font-medium">Consent for data processing</p>
+                  <p className="text-xs text-muted-foreground">
+                    {consentStatus?.consented
+                      ? `Consented on ${new Date(consentStatus.consentAt!).toLocaleDateString()} (v${"1.0"})`
+                      : "You have not yet given your consent"}
+                  </p>
+                </div>
+                {consentStatus?.consented ? (
+                  <Button variant="outline" size="sm" onClick={() => handleConsent(false)}>
+                    Withdraw
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => handleConsent(true)}>
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Give consent
+                  </Button>
+                )}
+              </div>
+
+              <Separator />
+
+              <Button variant="outline" className="w-full" disabled={isExporting} onClick={handleExport}>
+                {isExporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Export my data (JSON)
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Download a machine-readable copy of everything we store about you.
+              </p>
+
+              <Separator />
+
+              <Button variant="destructive" className="w-full" disabled={isErasing} onClick={handleErase}>
+                {isErasing ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="mr-2 h-4 w-4" />
+                )}
+                Erase my account and data
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Permanently deletes your profile, progress, certificates, and chat history.
+              </p>
             </CardContent>
           </Card>
         </div>

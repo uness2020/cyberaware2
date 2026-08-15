@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import { webhookService } from "@/services/webhook.service";
 
 export class NotificationService {
-  async create(data: { userId: string; title: string; message: string; type?: string }) {
-    return prisma.notification.create({
+  async create(data: { userId: string; title: string; message: string; type?: string; event?: string; details?: Record<string, unknown> }) {
+    const notification = await prisma.notification.create({
       data: {
         userId: data.userId,
         title: data.title,
@@ -10,6 +11,20 @@ export class NotificationService {
         type: data.type ?? "INFO",
       },
     });
+
+    if (data.event) {
+      const user = await prisma.user.findUnique({ where: { id: data.userId }, select: { tenantId: true } });
+      if (user) {
+        webhookService.dispatch(user.tenantId, data.event, {
+          event: data.event,
+          title: data.title,
+          message: data.message,
+          details: data.details,
+        }).catch(() => {});
+      }
+    }
+
+    return notification;
   }
 
   async createForMany(userIds: string[], title: string, message: string, type?: string) {

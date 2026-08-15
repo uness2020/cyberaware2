@@ -1,9 +1,11 @@
-let _transporter: any = null;
+import nodemailer from "nodemailer";
+import type { Transporter } from "nodemailer";
 
-function getTransporter(): any {
+let _transporter: Transporter | null = null;
+
+function getTransporter(): Transporter | null {
   if (!process.env.SMTP_USER || !process.env.SMTP_HOST) return null;
   if (!_transporter) {
-    const nodemailer = require("nodemailer");
     _transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || "587"),

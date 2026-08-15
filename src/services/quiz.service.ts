@@ -3,9 +3,10 @@ import { quizRepository } from "@/repositories/quiz.repository";
 import { quizAttemptRepository } from "@/repositories/quiz-attempt.repository";
 import { enrollmentRepository } from "@/repositories/enrollment.repository";
 import { userRepository } from "@/repositories/user.repository";
+import type { GamificationService } from "@/services/gamification.service";
 
-let _gamificationService: any = null;
-async function getGamificationService() {
+let _gamificationService: GamificationService | null = null;
+async function getGamificationService(): Promise<GamificationService> {
   if (!_gamificationService) {
     _gamificationService = (await import("@/services/gamification.service")).gamificationService;
   }
@@ -245,6 +246,15 @@ export class QuizService {
       prisma.activity.create({
         data: { userId, action: "QUIZ_SUBMITTED", details: `Submitted "${quiz.title}" — Score: ${percentage}% (${passed ? "Passed" : "Failed"})`, entityType: "QUIZ", entityId: quizId },
       }).catch(() => {});
+
+      import("@/services/webhook.service").then(({ webhookService }) =>
+        webhookService.dispatch(fullUser.tenantId, "QUIZ_RESULT", {
+          event: "QUIZ_RESULT",
+          title: `Quiz ${passed ? "passed" : "attempted"}: ${quiz.title}`,
+          message: `${fullUser.firstName} ${fullUser.lastName} scored ${percentage}% (${passed ? "Passed" : "Failed"}).`,
+          details: { quiz: quiz.title, score: `${percentage}%`, result: passed ? "PASSED" : "FAILED", user: `${fullUser.firstName} ${fullUser.lastName}` },
+        }).catch(() => {})
+      );
     }
 
     return attempt;
